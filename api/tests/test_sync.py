@@ -229,3 +229,13 @@ async def test_internal_sync_skips_the_database_between_games(client, session, c
     app.dependency_overrides[get_session] = real
     clock.dt = T0 + IDLE
     assert (await client.post("/internal/sync", headers=secret)).json() == {"nfl": 1, "cfb": 0}
+
+
+async def test_sync_stores_team_ids(session, clock):
+    import json
+    from pathlib import Path
+
+    feed = json.loads((Path(__file__).parent / "fixtures" / "espn_nfl.json").read_text())
+    await sync_league(session, FakeClient(feed), "nfl", clock)
+    games = list(await session.scalars(select(Game)))
+    assert games and all(g.home_team_id and g.away_team_id for g in games)

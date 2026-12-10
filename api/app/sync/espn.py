@@ -3,7 +3,7 @@
 Real field paths (verified against live payloads captured 2026-10-19), same as the brief:
   season: payload.season.year / payload.season.type (1 pre, 2 reg, 3 post, 4 off); week: payload.week.number
   event: id, date ("2026-10-20T00:15Z"), status.type.state/name,
-         competitions[0].competitors[].{homeAway, score, team.displayName, team.abbreviation, team.logo (optional), curatedRank.current,
+         competitions[0].competitors[].{homeAway, score, team.id, team.displayName, team.abbreviation, team.logo (optional), curatedRank.current,
                                         records[] (optional; type "total" summary is the overall record, e.g. "5-2" or "1-3-1")}
          competitions[0].odds[0].details (optional)
   curatedRank.current is 99 for unranked teams. Offseason payloads may lack `week`.
@@ -45,6 +45,8 @@ class GameData:
     away_abbr: str
     home_logo: str | None
     away_logo: str | None
+    home_team_id: str | None
+    away_team_id: str | None
     home_rank: int | None
     away_rank: int | None
     home_record: str | None
@@ -59,6 +61,10 @@ class GameData:
 def _rank(c: dict) -> int | None:
     r = c.get("curatedRank", {}).get("current")
     return r if r is not None and r != 99 else None
+
+
+def _team_id(c: dict) -> str | None:
+    return str(c["team"]["id"]) if c["team"].get("id") else None
 
 
 def _record(c: dict) -> str | None:
@@ -92,6 +98,8 @@ def parse_scoreboard(league: str, payload: dict) -> tuple[WeekKey, list[GameData
                 away_abbr=side["away"]["team"]["abbreviation"],
                 home_logo=side["home"]["team"].get("logo"),
                 away_logo=side["away"]["team"].get("logo"),
+                home_team_id=_team_id(side["home"]),
+                away_team_id=_team_id(side["away"]),
                 home_rank=_rank(side["home"]),
                 away_rank=_rank(side["away"]),
                 home_record=_record(side["home"]),

@@ -88,3 +88,15 @@ def test_parse_status_mapping(state, name, expected):
 def test_parse_canceled_post_has_no_scores():
     _, [g] = parse_scoreboard("nfl", payload(event("post", "STATUS_CANCELED")))
     assert g.status == "canceled" and g.home_score is None and g.away_score is None
+
+
+def test_team_ids_parsed():
+    _, games = parse_scoreboard("nfl", load("espn_nfl.json"))
+    assert all(g.home_team_id and g.home_team_id.isdigit() for g in games)
+    assert all(g.away_team_id and g.away_team_id.isdigit() for g in games)
+    assert games[0].home_team_id != games[0].away_team_id
+
+
+def test_missing_team_id_is_none():
+    _, [g] = parse_scoreboard("nfl", payload(event()))
+    assert g.home_team_id is None and g.away_team_id is None

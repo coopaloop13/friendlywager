@@ -111,6 +111,8 @@ class Game(Base):
     away_abbr: Mapped[str] = mapped_column(String)
     home_logo: Mapped[str | None] = mapped_column(String)
     away_logo: Mapped[str | None] = mapped_column(String)
+    home_team_id: Mapped[str | None] = mapped_column(String)  # ESPN's team id; null on rows from before 0011
+    away_team_id: Mapped[str | None] = mapped_column(String)
     home_rank: Mapped[int | None] = mapped_column(SmallInteger)
     away_rank: Mapped[int | None] = mapped_column(SmallInteger)
     home_record: Mapped[str | None] = mapped_column(String)
