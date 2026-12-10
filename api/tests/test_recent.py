@@ -23,11 +23,13 @@ POST = {"events": [sched("2027-01-10T18:00Z", "post", "STATUS_FINAL", 31, 30)]}
 
 
 class FakeEspn:
-    def __init__(self, fail=0):
-        self.calls, self.fail = [], fail
+    def __init__(self, fail=0, session=None):
+        self.calls, self.fail, self.session, self.in_tx = [], fail, session, []
 
     async def fetch_schedule(self, league, team_id, season, season_type):
         self.calls.append((league, team_id, season, season_type))
+        if self.session:
+            self.in_tx.append(self.session.in_transaction())
         if self.fail:
             self.fail -= 1
             raise httpx.ConnectError("espn is down")
@@ -80,12 +82,27 @@ async def test_second_call_same_week_uses_cache(client, session):
     assert first == second and len(fake.calls) == 1
 
 
-async def test_shared_across_games_and_users(client, session):
+async def test_shared_across_users(client, session):
     fake, (a, _), (b, _) = install(client, FakeEspn()), await make_user(client, "josh"), await make_user(client, "maria")
-    await ask(client, a, await game(session))
-    other = await game(session, "2", home_team_id="30", away_team_id="12")
-    rows = (await ask(client, b, other, home=False))["data"]["recentGames"]
-    assert len(rows) == 4 and len(fake.calls) == 1
+    g = await game(session)
+    await ask(client, a, g)
+    assert len((await ask(client, b, g))["data"]["recentGames"]) == 4 and len(fake.calls) == 1
+
+
+async def test_a_second_game_in_the_same_week_refetches(client, session):
+    # every bowl and playoff round of a CFB season is one ESPN week: the first game's answer must not serve the next
+    fake, (h, _) = install(client, FakeEspn()), await make_user(client, "josh")
+    first = await game(session)
+    later = await game(session, "2", home_team_id="30", away_team_id="12", kickoff=datetime(2026, 12, 27, 18, 0, tzinfo=UTC))
+    await ask(client, h, first)
+    rows = (await ask(client, h, later, home=False))["data"]["recentGames"]
+    assert len(fake.calls) == 2 and rows[0]["kickoffAt"][:10] == "2026-12-20"
+
+
+async def test_no_database_transaction_is_held_while_espn_answers(client, session):
+    fake, (h, _) = install(client, FakeEspn(session=session)), await make_user(client, "josh")
+    assert len((await ask(client, h, await game(session)))["data"]["recentGames"]) == 4
+    assert fake.in_tx == [False]
 
 
 async def test_new_week_refetches_and_replaces(client, session):

@@ -178,7 +178,9 @@ class EspnClient:
 
     async def fetch_schedule(self, league: str, team_id: str, season: int, season_type: int) -> dict:
         r = await self.http.get(
-            f"{BASE}/{SPORT[league]}/teams/{team_id}/schedule", params={"season": season, "seasontype": season_type}
+            f"{BASE}/{SPORT[league]}/teams/{team_id}/schedule",
+            params={"season": season, "seasontype": season_type},
+            timeout=6,  # someone is looking at a spinner; the sync's 15s is for the cron
         )
         r.raise_for_status()
         return r.json()

@@ -16,6 +16,7 @@
 	const WIDTH = 320; // the panel, in px (20rem at the default font size)
 	const ROOM = 280; // the tallest the panel gets; less room than this below the name and it opens upwards
 
+	const title = $props.id(); // one of these per card, so the heading's id must be its own
 	let dialog: HTMLDialogElement;
 	let team = $state('');
 	let rows = $state<RecentGame[] | null>(null);
@@ -60,12 +61,12 @@
 	bind:this={dialog}
 	class:sheet={!place}
 	style={place}
-	aria-labelledby="recent-title"
+	aria-labelledby={title}
 	onclick={(e) => e.target === dialog && dialog.close()}
 >
 	<div class="in">
 		<header>
-			<h2 id="recent-title">{team} <small>last 4</small></h2>
+			<h2 id={title}>{team} <small>last 4</small></h2>
 			<button type="button" class="x" aria-label="Close" onclick={() => dialog.close()}>✕</button>
 		</header>
 		{#if error}
