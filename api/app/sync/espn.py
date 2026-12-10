@@ -7,6 +7,12 @@ Real field paths (verified against live payloads captured 2026-10-19), same as t
                                         records[] (optional; type "total" summary is the overall record, e.g. "5-2" or "1-3-1")}
          competitions[0].odds[0].details (optional)
   curatedRank.current is 99 for unranked teams. Offseason payloads may lack `week`.
+
+Team schedule ({BASE}/<sport>/teams/<id>/schedule?season=&seasontype=, verified 2026-12-10):
+  events[]: date, competitions[0].status.type.name ("STATUS_FINAL" when played; a canceled game is state "post" too),
+            competitions[0].competitors[].{homeAway, team.id, team.abbreviation, team.displayName,
+                                           score.value (a float; absent until played)}
+  One season type per call: 2 regular (the default), 3 postseason.
 """
 from dataclasses import dataclass
 from datetime import datetime
@@ -16,6 +22,7 @@ import httpx
 
 
 BASE = "https://site.api.espn.com/apis/site/v2/sports/football"
+SPORT = {"nfl": "nfl", "cfb": "college-football"}
 URLS = {
     "nfl": (f"{BASE}/nfl/scoreboard", {}),
     "cfb": (f"{BASE}/college-football/scoreboard", {"groups": 80, "limit": 400}),
@@ -114,8 +121,45 @@ def parse_scoreboard(league: str, payload: dict) -> tuple[WeekKey, list[GameData
     return key, games
 
 
+@dataclass(frozen=True)
+class TeamGame:
+    kickoff_at: datetime
+    opponent_name: str
+    opponent_abbr: str
+    home: bool  # the team was the home side
+    team_score: int
+    opponent_score: int
+
+
+def parse_schedule(team_id: str, payload: dict) -> list[TeamGame]:
+    """The team's finished games, oldest first. Anything unplayed, canceled or half-described is left out."""
+    games = []
+    for e in payload.get("events") or []:
+        comp = e["competitions"][0]
+        if comp["status"]["type"]["name"] != "STATUS_FINAL":
+            continue
+        sides = comp["competitors"]
+        us = next((c for c in sides if str(c["team"].get("id")) == team_id), None)
+        them = next((c for c in sides if c is not us), None)
+        if not us or not them or not us.get("score") or not them.get("score"):
+            continue
+        games.append(
+            TeamGame(
+                kickoff_at=datetime.fromisoformat(e["date"]),
+                opponent_name=them["team"]["displayName"],
+                opponent_abbr=them["team"]["abbreviation"],
+                home=us["homeAway"] == "home",
+                team_score=int(us["score"]["value"]),
+                opponent_score=int(them["score"]["value"]),
+            )
+        )
+    return sorted(games, key=lambda g: g.kickoff_at)
+
+
 class ScoreboardClient(Protocol):
     async def fetch(self, league: str, key: WeekKey | None = None) -> dict: ...
+
+    async def fetch_schedule(self, league: str, team_id: str, season: int, season_type: int) -> dict: ...
 
 
 # ponytail: unofficial ESPN feed behind ScoreboardClient; swap EspnClient for a paid feed if it breaks
@@ -128,6 +172,13 @@ class EspnClient:
         if key:
             params = {**params, "seasontype": key.season_type, "week": key.week, "dates": key.season}
         r = await self.http.get(url, params=params)
+        r.raise_for_status()
+        return r.json()
+
+    async def fetch_schedule(self, league: str, team_id: str, season: int, season_type: int) -> dict:
+        r = await self.http.get(
+            f"{BASE}/{SPORT[league]}/teams/{team_id}/schedule", params={"season": season, "seasontype": season_type}
+        )
         r.raise_for_status()
         return r.json()
 

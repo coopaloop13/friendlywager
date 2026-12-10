@@ -1,0 +1,644 @@
+{
+ "events": [
+  {
+   "id": "401872931",
+   "date": "2026-09-15T00:15Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 31.0,
+        "displayValue": "31"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 10.0,
+        "displayValue": "10"
+       },
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Broncos"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401872945",
+   "date": "2026-09-21T00:20Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 33.0,
+        "displayValue": "33"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 30.0,
+        "displayValue": "30"
+       },
+       "team": {
+        "id": "11",
+        "abbreviation": "IND",
+        "displayName": "Indianapolis Colts"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401872952",
+   "date": "2026-09-27T17:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 10.0,
+        "displayValue": "10"
+       },
+       "team": {
+        "id": "15",
+        "abbreviation": "MIA",
+        "displayName": "Miami Dolphins"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 24.0,
+        "displayValue": "24"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401872976",
+   "date": "2026-10-04T20:25Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 27.0,
+        "displayValue": "27"
+       },
+       "team": {
+        "id": "13",
+        "abbreviation": "LV",
+        "displayName": "Las Vegas Raiders"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 30.0,
+        "displayValue": "30"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873006",
+   "date": "2026-10-18T20:25Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 22.0,
+        "displayValue": "22"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 6.0,
+        "displayValue": "6"
+       },
+       "team": {
+        "id": "24",
+        "abbreviation": "LAC",
+        "displayName": "Los Angeles Chargers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873022",
+   "date": "2026-10-26T00:20Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 20.0,
+        "displayValue": "20"
+       },
+       "team": {
+        "id": "26",
+        "abbreviation": "SEA",
+        "displayName": "Seattle Seahawks"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 3.0,
+        "displayValue": "3"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873033",
+   "date": "2026-11-01T21:25Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 28.0,
+        "displayValue": "28"
+       },
+       "team": {
+        "id": "7",
+        "abbreviation": "DEN",
+        "displayName": "Denver Broncos"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 24.0,
+        "displayValue": "24"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873045",
+   "date": "2026-11-08T18:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 35.0,
+        "displayValue": "35"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 12.0,
+        "displayValue": "12"
+       },
+       "team": {
+        "id": "20",
+        "abbreviation": "NYJ",
+        "displayName": "New York Jets"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873058",
+   "date": "2026-11-15T18:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 13.0,
+        "displayValue": "13"
+       },
+       "team": {
+        "id": "1",
+        "abbreviation": "ATL",
+        "displayName": "Atlanta Falcons"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 35.0,
+        "displayValue": "35"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873067",
+   "date": "2026-11-22T18:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 34.0,
+        "displayValue": "34"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 7.0,
+        "displayValue": "7"
+       },
+       "team": {
+        "id": "22",
+        "abbreviation": "ARI",
+        "displayName": "Arizona Cardinals"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873082",
+   "date": "2026-11-27T01:20Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 13.0,
+        "displayValue": "13"
+       },
+       "team": {
+        "id": "2",
+        "abbreviation": "BUF",
+        "displayName": "Buffalo Bills"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 10.0,
+        "displayValue": "10"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873096",
+   "date": "2026-12-04T01:15Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 10.0,
+        "displayValue": "10"
+       },
+       "team": {
+        "id": "14",
+        "abbreviation": "LAR",
+        "displayName": "Los Angeles Rams"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 17.0,
+        "displayValue": "17"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873119",
+   "date": "2026-12-13T18:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre",
+       "name": "STATUS_SCHEDULED"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "4",
+        "abbreviation": "CIN",
+        "displayName": "Cincinnati Bengals"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873139",
+   "date": "2026-12-22T01:15Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre",
+       "name": "STATUS_SCHEDULED"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "17",
+        "abbreviation": "NE",
+        "displayName": "New England Patriots"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873153",
+   "date": "2026-12-27T21:25Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre",
+       "name": "STATUS_SCHEDULED"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "25",
+        "abbreviation": "SF",
+        "displayName": "San Francisco 49ers"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873158",
+   "date": "2027-01-03T05:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre",
+       "name": "STATUS_SCHEDULED"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "24",
+        "abbreviation": "LAC",
+        "displayName": "Los Angeles Chargers"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401873178",
+   "date": "2027-01-10T05:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "pre",
+       "name": "STATUS_SCHEDULED"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "team": {
+        "id": "12",
+        "abbreviation": "KC",
+        "displayName": "Kansas City Chiefs"
+       }
+      },
+      {
+       "homeAway": "away",
+       "team": {
+        "id": "13",
+        "abbreviation": "LV",
+        "displayName": "Las Vegas Raiders"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

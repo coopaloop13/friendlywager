@@ -1,0 +1,484 @@
+{
+ "events": [
+  {
+   "id": "401856773",
+   "date": "2026-09-06T01:30Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 35.0,
+        "displayValue": "35"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 7.0,
+        "displayValue": "7"
+       },
+       "team": {
+        "id": "2464",
+        "abbreviation": "NAU",
+        "displayName": "Northern Arizona Lumberjacks"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856810",
+   "date": "2026-09-12T19:30Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 28.0,
+        "displayValue": "28"
+       },
+       "team": {
+        "id": "252",
+        "abbreviation": "BYU",
+        "displayName": "BYU Cougars"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 17.0,
+        "displayValue": "17"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856793",
+   "date": "2026-09-20T02:30Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 42.0,
+        "displayValue": "42"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 17.0,
+        "displayValue": "17"
+       },
+       "team": {
+        "id": "2459",
+        "abbreviation": "NIU",
+        "displayName": "Northern Illinois Huskies"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856804",
+   "date": "2026-09-26T23:30Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 24.0,
+        "displayValue": "24"
+       },
+       "team": {
+        "id": "265",
+        "abbreviation": "WSU",
+        "displayName": "Washington State Cougars"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 34.0,
+        "displayValue": "34"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856820",
+   "date": "2026-10-04T03:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 34.0,
+        "displayValue": "34"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 7.0,
+        "displayValue": "7"
+       },
+       "team": {
+        "id": "2132",
+        "abbreviation": "CIN",
+        "displayName": "Cincinnati Bearcats"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856823",
+   "date": "2026-10-10T16:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 31.0,
+        "displayValue": "31"
+       },
+       "team": {
+        "id": "277",
+        "abbreviation": "WVU",
+        "displayName": "West Virginia Mountaineers"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 52.0,
+        "displayValue": "52"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856838",
+   "date": "2026-10-24T23:30Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 39.0,
+        "displayValue": "39"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 3.0,
+        "displayValue": "3"
+       },
+       "team": {
+        "id": "66",
+        "abbreviation": "ISU",
+        "displayName": "Iowa State Cyclones"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856842",
+   "date": "2026-10-31T16:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 34.0,
+        "displayValue": "34"
+       },
+       "team": {
+        "id": "2641",
+        "abbreviation": "TTU",
+        "displayName": "Texas Tech Red Raiders"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 26.0,
+        "displayValue": "26"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856855",
+   "date": "2026-11-07T03:15Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 29.0,
+        "displayValue": "29"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 28.0,
+        "displayValue": "28"
+       },
+       "team": {
+        "id": "2628",
+        "abbreviation": "TCU",
+        "displayName": "TCU Horned Frogs"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856864",
+   "date": "2026-11-15T03:30Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 39.0,
+        "displayValue": "39"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 40.0,
+        "displayValue": "40"
+       },
+       "team": {
+        "id": "254",
+        "abbreviation": "UTAH",
+        "displayName": "Utah Utes"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856865",
+   "date": "2026-11-22T00:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 28.0,
+        "displayValue": "28"
+       },
+       "team": {
+        "id": "2306",
+        "abbreviation": "KSU",
+        "displayName": "Kansas State Wildcats"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 35.0,
+        "displayValue": "35"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "401856873",
+   "date": "2026-11-29T02:00Z",
+   "competitions": [
+    {
+     "status": {
+      "type": {
+       "state": "post",
+       "name": "STATUS_FINAL"
+      }
+     },
+     "competitors": [
+      {
+       "homeAway": "home",
+       "score": {
+        "value": 42.0,
+        "displayValue": "42"
+       },
+       "team": {
+        "id": "12",
+        "abbreviation": "ARIZ",
+        "displayName": "Arizona Wildcats"
+       }
+      },
+      {
+       "homeAway": "away",
+       "score": {
+        "value": 21.0,
+        "displayValue": "21"
+       },
+       "team": {
+        "id": "9",
+        "abbreviation": "ASU",
+        "displayName": "Arizona State Sun Devils"
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
