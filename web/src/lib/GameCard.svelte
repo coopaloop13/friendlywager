@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { gql, GqlError } from '#lib/gql.js';
+	import RecentGames from '#lib/RecentGames.svelte';
 	import TeamMark from '#lib/TeamMark.svelte';
 	import { fmtKickoff, lockedNow, saveAction, teamLabel, type GameView, type PickView } from '#lib/picks.js';
 
@@ -12,6 +13,7 @@
 	let away = $state(pick?.away?.toString() ?? '');
 	let status = $state('');
 	let failed = $state(false);
+	let recent: RecentGames;
 
 	let now = $state(new Date());
 	onMount(() => {
@@ -70,11 +72,11 @@
 	</header>
 	<div class="teams">
 		<div class="team">
-			<span class="name"><span aria-hidden="true"><TeamMark logo={game.awayLogo} abbr="" name={game.awayName} /></span>{teamLabel(game.awayName, game.awayRank)}{#if game.awayRecord}<small class="rec">({game.awayRecord})</small>{/if}</span>
+			<button type="button" class="name" aria-haspopup="dialog" onclick={(e) => recent.open(game.id, false, game.awayName, e.currentTarget)}><span aria-hidden="true"><TeamMark logo={game.awayLogo} abbr="" name={game.awayName} /></span><span class="label">{teamLabel(game.awayName, game.awayRank)}</span>{#if game.awayRecord}<small class="rec">({game.awayRecord})</small>{/if}<span class="sr">, last 4 games</span></button>
 			{#if hasScore}<strong>{game.awayScore}</strong>{/if}
 		</div>
 		<div class="team">
-			<span class="name"><span aria-hidden="true"><TeamMark logo={game.homeLogo} abbr="" name={game.homeName} /></span>{teamLabel(game.homeName, game.homeRank)}{#if game.homeRecord}<small class="rec">({game.homeRecord})</small>{/if}</span>
+			<button type="button" class="name" aria-haspopup="dialog" onclick={(e) => recent.open(game.id, true, game.homeName, e.currentTarget)}><span aria-hidden="true"><TeamMark logo={game.homeLogo} abbr="" name={game.homeName} /></span><span class="label">{teamLabel(game.homeName, game.homeRank)}</span>{#if game.homeRecord}<small class="rec">({game.homeRecord})</small>{/if}<span class="sr">, last 4 games</span></button>
 			{#if hasScore}<strong>{game.homeScore}</strong>{/if}
 		</div>
 	</div>
@@ -107,6 +109,7 @@
 		<p class:error={failed} class="status" role="status">{status}</p>
 	{/if}
 </article>
+<RecentGames bind:this={recent} />
 
 <style>
 	.card {
@@ -127,6 +130,25 @@
 		display: flex;
 		align-items: center;
 		gap: 0.5rem;
+		/* a button that reads as the team line it always was; the dotted rule says it opens something */
+		min-height: 44px;
+		padding: 0;
+		background: none;
+		border: 0;
+		border-radius: var(--radius-s);
+		box-shadow: none;
+		color: inherit;
+		font: inherit;
+		text-transform: none;
+		text-align: left;
+	}
+	.name:active {
+		transform: none;
+		box-shadow: none;
+	}
+	.label {
+		text-decoration: underline dotted var(--muted);
+		text-underline-offset: 4px;
 	}
 	.rec {
 		color: var(--muted);

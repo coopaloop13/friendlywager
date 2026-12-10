@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GAME_FIELDS, isLocked, lockedNow, saveAction, validatePick } from './picks';
+import { GAME_FIELDS, RECENT_QUERY, isLocked, lockedNow, outcome, saveAction, validatePick } from './picks';
 
 const kickoff = '2026-10-25T17:00:00Z';
 
@@ -35,3 +35,10 @@ it('saveAction: both empty deletes only if saved', () => {
 it('requests team logos with every game', () => {
 	expect(GAME_FIELDS.split(' ')).toEqual(expect.arrayContaining(['homeLogo', 'awayLogo', 'homeRecord', 'awayRecord']));
 });
+
+it('recent games query asks only for what the popup shows', () =>
+	expect(RECENT_QUERY).toBe(
+		'query($g: ID!, $h: Boolean!) { recentGames(gameId: $g, home: $h) { kickoffAt opponentName opponentAbbr home teamScore opponentScore } }'
+	));
+it('outcome is a win, a loss or a tie', () =>
+	expect([outcome(17, 10), outcome(10, 17), outcome(20, 20)]).toEqual(['W', 'L', 'T']));

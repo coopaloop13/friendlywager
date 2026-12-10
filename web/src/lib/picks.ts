@@ -69,3 +69,16 @@ export function saveAction(home: string, away: string, saved: PickView | null): 
 	if (saved && saved.home === +h && saved.away === +a) return { kind: 'none' };
 	return { kind: 'save', home: +h, away: +a };
 }
+
+/** One of a team's finished games, as the recent-games popup shows it. */
+export type RecentGame = {
+	kickoffAt: string;
+	opponentName: string;
+	opponentAbbr: string;
+	home: boolean;
+	teamScore: number;
+	opponentScore: number;
+};
+export const RECENT_QUERY = `query($g: ID!, $h: Boolean!) { recentGames(gameId: $g, home: $h) { kickoffAt opponentName opponentAbbr home teamScore opponentScore } }`;
+export const outcome = (teamScore: number, opponentScore: number): 'W' | 'L' | 'T' =>
+	teamScore > opponentScore ? 'W' : teamScore < opponentScore ? 'L' : 'T';
