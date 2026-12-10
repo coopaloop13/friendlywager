@@ -14,6 +14,7 @@ Team schedule ({BASE}/<sport>/teams/<id>/schedule?season=&seasontype=, verified 
                                            score.value (a float; absent until played)}
   One season type per call: 2 regular (the default), 3 postseason.
 """
+from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Protocol
@@ -186,3 +187,6 @@ class EspnClient:
 async def get_scoreboard_client():
     async with httpx.AsyncClient(timeout=15) as http:
         yield EspnClient(http)
+
+
+open_espn = asynccontextmanager(get_scoreboard_client)  # for callers outside FastAPI's Depends (GraphQL resolvers)

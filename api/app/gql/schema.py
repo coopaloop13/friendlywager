@@ -3,6 +3,7 @@ import enum
 import inspect
 import uuid
 from datetime import datetime
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import strawberry
@@ -13,7 +14,7 @@ from strawberry.extensions import DisableIntrospection, MaskErrors, MaxAliasesLi
 from strawberry.fastapi import BaseContext, GraphQLRouter
 from strawberry.types import Info
 
-from app import auth, friends, picks, reminders, results
+from app import auth, friends, picks, recent, reminders, results
 from app.clock import Clock
 from app.config import Settings
 from app.db import get_session
@@ -36,6 +37,8 @@ class Context(BaseContext):
     user_id: uuid.UUID | None
     response: Response
     email: EmailSender
+    open_espn: Callable  # () -> async context manager of a ScoreboardClient
+    recent_cache: recent.Cache
     # sibling fields resolve concurrently, but one AsyncSession allows one operation at a time
     db_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
@@ -56,7 +59,8 @@ async def get_context(
     header = request.headers.get("authorization", "")
     token = header[7:] if header.lower().startswith("bearer ") else request.cookies.get(COOKIE)
     user_id = auth.read_token(token, settings.session_secret) if token else None
-    return Context(session, request.app.state.clock, settings, user_id, response, email)
+    state = request.app.state
+    return Context(session, state.clock, settings, user_id, response, email, state.open_espn, state.recent_cache)
 
 
 class DomainErrors(SchemaExtension):
@@ -116,6 +120,16 @@ class GameView:
     spread: str | None
     locked: bool
     my_pick: PickView | None
+
+
+@strawberry.type
+class RecentGame:
+    kickoff_at: datetime
+    opponent_name: str
+    opponent_abbr: str
+    home: bool
+    team_score: int
+    opponent_score: int
 
 
 @strawberry.type
@@ -291,6 +305,13 @@ class Query:
         require_user(ctx)
         key = await picks.current_week(ctx.session, league.value)
         return await _week(ctx, key) if key else None
+
+    @strawberry.field
+    async def recent_games(self, info: Info[Context, None], game_id: strawberry.ID, home: bool) -> list[RecentGame]:
+        ctx = info.context
+        require_user(ctx)
+        games = await recent.recent_games(ctx.session, ctx.open_espn, ctx.recent_cache, str(game_id), home)
+        return [RecentGame(**vars(g)) for g in games]
 
     @strawberry.field
     async def week(

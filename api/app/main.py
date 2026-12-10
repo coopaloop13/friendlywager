@@ -15,7 +15,7 @@ from app.gql.schema import make_graphql_router
 from app.models import LeagueState
 from app.notify import Notifier, get_notifier
 from app.reminders import send_reminders, send_results
-from app.sync.espn import ScoreboardClient, get_scoreboard_client
+from app.sync.espn import ScoreboardClient, get_scoreboard_client, open_espn
 from app.sync.service import IDLE, quiet_until, sync_league
 
 log = logging.getLogger(__name__)
@@ -29,6 +29,8 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
     app.state.settings = settings or Settings()
     app.state.clock = clock or SystemClock()
     app.state.quiet_until = None  # in memory only: a fresh container always syncs once
+    app.state.open_espn = open_espn
+    app.state.recent_cache = {}  # see app.recent.Cache
     # visible in the Worker logs after each container start: says whether reminders really go out
     log.warning("push reminders: %s", "Firebase" if app.state.settings.fcm_service_account else "log only")
 
