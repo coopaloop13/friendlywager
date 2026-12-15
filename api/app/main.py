@@ -16,6 +16,7 @@ from app.models import LeagueState
 from app.notify import Notifier, get_notifier
 from app.reminders import send_reminders, send_results
 from app.sync.espn import ScoreboardClient, get_scoreboard_client, open_espn
+from app.sync.golf import sync_pga
 from app.sync.service import IDLE, quiet_until, sync_league
 
 log = logging.getLogger(__name__)
@@ -72,9 +73,10 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
             return {"quiet_until": quiet.isoformat()}
         request.app.state.quiet_until = None
         counts: dict[str, int | None] = {}
-        for lg in ("nfl", "cfb"):  # one transaction per league: a feed failure in one must not discard the other
+        for lg in ("nfl", "cfb", "pga"):  # one transaction per league: a feed failure in one must not discard the other
             try:
-                counts[lg] = await sync_league(session, espn, lg, request.app.state.clock)
+                clock = request.app.state.clock
+                counts[lg] = await (sync_pga(session, espn, clock) if lg == "pga" else sync_league(session, espn, lg, clock))
                 await session.commit()
             except Exception:
                 await session.rollback()

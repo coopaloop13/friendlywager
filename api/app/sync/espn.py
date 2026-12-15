@@ -28,6 +28,7 @@ URLS = {
     "nfl": (f"{BASE}/nfl/scoreboard", {}),
     "cfb": (f"{BASE}/college-football/scoreboard", {"groups": 80, "limit": 400}),
 }
+GOLF_URL = "https://site.api.espn.com/apis/site/v2/sports/golf/pga/scoreboard"
 STATE = {"pre": "scheduled", "in": "in_progress", "post": "final"}
 NAME_OVERRIDE = {"STATUS_POSTPONED": "postponed", "STATUS_CANCELED": "canceled"}
 
@@ -162,6 +163,8 @@ class ScoreboardClient(Protocol):
 
     async def fetch_schedule(self, league: str, team_id: str, season: int, season_type: int) -> dict: ...
 
+    async def fetch_golf(self, dates: str | None = None) -> dict: ...
+
 
 # ponytail: unofficial ESPN feed behind ScoreboardClient; swap EspnClient for a paid feed if it breaks
 class EspnClient:
@@ -182,6 +185,12 @@ class EspnClient:
             params={"season": season, "seasontype": season_type},
             timeout=6,  # someone is looking at a spinner; the sync's 15s is for the cron
         )
+        r.raise_for_status()
+        return r.json()
+
+    async def fetch_golf(self, dates: str | None = None) -> dict:
+        """The PGA Tour scoreboard: the current event, or the one played on `dates` (YYYYMMDD)."""
+        r = await self.http.get(GOLF_URL, params={"dates": dates} if dates else {})
         r.raise_for_status()
         return r.json()
 

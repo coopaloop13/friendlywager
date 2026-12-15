@@ -5,8 +5,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.clock import Clock
-from app.models import Game, LeagueState
+from app.models import Game, LeagueState, Tournament
 from app.reminders import WINDOW
+from app.sync.golf import REMIND_BEFORE
 from app.sync.espn import GameData, ScoreboardClient, WeekKey, parse_scoreboard
 
 TOP_25 = 25
@@ -93,4 +94,11 @@ async def quiet_until(session: AsyncSession, now: datetime) -> datetime:
     ):
         return now
     upcoming = await session.scalar(select(func.min(Game.kickoff_at)).where(unfinished, Game.kickoff_at > now))
-    return min(now + IDLE, upcoming - LEAD) if upcoming else now + IDLE
+    until = min(now + IDLE, upcoming - LEAD) if upcoming else now + IDLE
+    # golf is fine on the hourly rhythm, except that its reminder is due a set time before the start
+    tee = await session.scalar(
+        select(func.min(Tournament.starts_at)).where(
+            Tournament.status == "scheduled", Tournament.starts_at > now + REMIND_BEFORE
+        )
+    )
+    return min(until, tee - REMIND_BEFORE) if tee else until

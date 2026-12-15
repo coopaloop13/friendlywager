@@ -35,6 +35,9 @@ class FakeClient:
         self.calls.append(key)
         return self.weeks[key.week] if key else self.current
 
+    async def fetch_golf(self, dates=None):
+        return {"events": []}  # golf off-season; test_golf_sync.py covers the rest
+
 
 async def count(session):
     return await session.scalar(select(func.count()).select_from(Game))
@@ -135,7 +138,7 @@ async def test_internal_sync_runs(client, session):
     fake = FakeClient(pl(6, ev("1")))
     client._transport.app.dependency_overrides[get_scoreboard_client] = lambda: fake
     r = await client.post("/internal/sync", headers={"X-Sync-Secret": "test-sync-secret-0123456789"})
-    assert r.status_code == 200 and r.json() == {"nfl": 1, "cfb": 0}
+    assert r.status_code == 200 and r.json() == {"nfl": 1, "cfb": 0, "pga": 0}
     assert await count(session) == 1
 
 
@@ -155,7 +158,7 @@ async def test_one_league_failing_does_not_discard_the_other(client, session):
         fake = BrokenFor(bad, pl(6, ev(f"g-{good}", home_rank=1)))
         client._transport.app.dependency_overrides[get_scoreboard_client] = lambda: fake
         r = await client.post("/internal/sync", headers={"X-Sync-Secret": "test-sync-secret-0123456789"})
-        assert r.status_code == 502 and r.json() == {good: 1, bad: None}  # cron sees the failure
+        assert r.status_code == 502 and r.json() == {good: 1, bad: None, "pga": 0}  # cron sees the failure
         await session.rollback()  # only committed rows count
         assert await session.scalar(select(Game.league).where(Game.external_id == f"g-{good}")) == good
 
@@ -215,7 +218,7 @@ async def test_internal_sync_skips_the_database_between_games(client, session, c
     app = client._transport.app
     app.dependency_overrides[get_scoreboard_client] = lambda: fake
     secret = {"X-Sync-Secret": "test-sync-secret-0123456789"}
-    assert (await client.post("/internal/sync", headers=secret)).json() == {"nfl": 1, "cfb": 0}
+    assert (await client.post("/internal/sync", headers=secret)).json() == {"nfl": 1, "cfb": 0, "pga": 0}
     calls = len(fake.calls)
 
     real = app.dependency_overrides[get_session]
@@ -228,7 +231,7 @@ async def test_internal_sync_skips_the_database_between_games(client, session, c
 
     app.dependency_overrides[get_session] = real
     clock.dt = T0 + IDLE
-    assert (await client.post("/internal/sync", headers=secret)).json() == {"nfl": 1, "cfb": 0}
+    assert (await client.post("/internal/sync", headers=secret)).json() == {"nfl": 1, "cfb": 0, "pga": 0}
 
 
 async def test_sync_stores_team_ids(session, clock):

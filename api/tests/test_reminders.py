@@ -147,7 +147,7 @@ async def test_the_sync_cron_sends_reminders_and_survives_a_push_failure(client,
     await mkgame(session, clock.dt + timedelta(minutes=10), ext="2")
     app.dependency_overrides[get_notifier] = lambda: Broken()
     r = await client.post("/internal/sync", headers=secret)
-    assert r.status_code == 200 and r.json() == {"nfl": 0, "cfb": 0}  # scores still sync
+    assert r.status_code == 200 and r.json() == {"nfl": 0, "cfb": 0, "pga": 0}  # scores still sync
 
 
 async def test_the_app_shell_may_call_the_api_cross_origin(client):
