@@ -1,7 +1,7 @@
 <svelte:head><title>Pick'ems: Box Score Picks</title></svelte:head>
 
 <section class="hero">
-	<p class="kicker">NFL · College Football</p>
+	<p class="kicker">NFL · College Football · PGA Tour</p>
 	<h1>Call the score.<br />Beat your friends.</h1>
 	<p class="lede">Weekly pick'em for bragging rights. No money, just glory.</p>
 	<div class="cta">

@@ -1,7 +1,7 @@
 {
 	"name": "Pick'ems: Box Score Picks",
 	"short_name": "Pick'ems",
-	"description": "Predict the final score of NFL and college football games and go head to head with friends. No money, just bragging rights.",
+	"description": "Predict the final score of NFL and college football games, pick PGA Tour tournaments, and go head to head with friends. No money, just bragging rights.",
 	"start_url": "/",
 	"display": "standalone",
 	"background_color": "#f3f4f0",

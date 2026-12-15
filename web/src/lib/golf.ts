@@ -1,5 +1,3 @@
-import type { League } from './picks';
-
 export type GolfPlayer = {
 	id: string;
 	name: string;
@@ -32,6 +30,11 @@ export const TOURNAMENT_QUERY = `query { currentTournament { id name season week
 export const SAVE_GOLF_PICK = `mutation($t: ID!, $p: [ID!]!, $w: ID!, $s: Int!) { saveGolfPick(tournamentId: $t, playerIds: $p, winnerId: $w, winningScore: $s) { ${PICK} } }`;
 export const DELETE_GOLF_PICK = 'mutation($t: ID!) { deleteGolfPick(tournamentId: $t) }';
 export const GOLF_MATCHUP_QUERY = `query($f: ID!, $s: Int!, $w: Int!) { golfMatchup(friendId: $f, season: $s, week: $w) { tournament { name season week startsAt status winningScore winnerName myPick { ${PICK} } } theirs { ${PICK} } } }`;
+
+// the matchup page's opening and season queries, the same strings football sends
+export const LANDING_QUERY = 'query($l: League!) { currentWeek(league: $l) { league season seasonType week } friends { id handle } }';
+export const H2H_QUERY =
+	'query($f: ID!, $l: League!, $s: Int!) { headToHead(friendId: $f, league: $l, season: $s) { pointsFor pointsAgainst weeksWon weeksLost weeksTied } }';
 
 export const SIX = 6;
 const MIN = -60;

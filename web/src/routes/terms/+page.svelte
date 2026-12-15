@@ -5,12 +5,12 @@
 <svelte:head><title>Terms · Pick'ems</title></svelte:head>
 
 <h1>Terms</h1>
-<p class="fine">Last updated 16 November 2026</p>
+<p class="fine">Last updated 15 December 2026</p>
 
 <h2>What Pick'ems is</h2>
 <p>
-	Pick'ems: Box Score Picks is a free game. You predict the final scores of NFL and college football games and compare
-	your picks with friends for bragging rights.
+	Pick'ems: Box Score Picks is a free game. You predict the final scores of NFL and college football games, and the players, winner and winning score of PGA
+	Tour tournaments, and compare your picks with friends for bragging rights.
 </p>
 
 <h2>No money, no prizes, not gambling</h2>
@@ -39,8 +39,9 @@
 
 <h2>No affiliation</h2>
 <p>
-	Pick'ems is not affiliated with, endorsed by or sponsored by the NFL, the NCAA, any conference, team or
-	broadcaster. Team names and logos belong to their owners and are used only to identify the games.
+	Pick'ems is not affiliated with, endorsed by or sponsored by the NFL, the NCAA, the PGA Tour, any conference, team,
+	tournament, player or broadcaster. Team, tournament and player names and logos belong to their owners and are used only
+	to identify the games and tournaments.
 </p>
 
 <h2>The service</h2>

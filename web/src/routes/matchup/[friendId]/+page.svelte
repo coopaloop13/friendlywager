@@ -12,6 +12,7 @@
 		type PickView,
 		type WeekView
 	} from '#lib/picks.js';
+	import GolfMatchup from '#lib/GolfMatchup.svelte';
 	import LeagueToggle from '#lib/LeagueToggle.svelte';
 	import TeamMark from '#lib/TeamMark.svelte';
 
@@ -93,6 +94,12 @@
 		const l = league;
 		const f = friendId;
 		const mine = ++token;
+		if (l === 'PGA') {
+			// golf has its own screen and queries (GolfMatchup); nothing of football's stays behind
+			wk = m = h = null;
+			error = '';
+			return;
+		}
 		const key = `matchup:${page.data.user?.id}:${f}:${l}`;
 		const show = (v: Landing) => {
 			if (mine !== token) return;
@@ -136,6 +143,9 @@
 <p><a href="/friends">← Friends</a></p>
 <h1>{#if friend}@{me} vs. @{friend} {/if}Matchup</h1>
 <LeagueToggle {league} />
+{#if league === 'PGA'}
+	<GolfMatchup {friendId} onfriend={(handle) => (friend = handle)} />
+{:else}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
 {#if !wk}
@@ -176,6 +186,7 @@
 {#if h}
 	<h2>Season head-to-head</h2>
 	<p>Points {h.pointsFor}–{h.pointsAgainst} · Weeks {h.weeksWon}W {h.weeksLost}L {h.weeksTied}T</p>
+{/if}
 {/if}
 
 <style>

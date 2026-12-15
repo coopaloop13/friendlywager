@@ -72,7 +72,7 @@
 {#if loading}
 	<p>Loading…</p>
 {:else if !rows || !cur}
-	<p>No games loaded yet.</p>
+	<p>{league === 'PGA' ? 'No tournaments loaded yet.' : 'No games loaded yet.'}</p>
 {:else}
 	{#if rows.length}
 		<div class="board">

@@ -197,13 +197,16 @@
 								aria-pressed={winner === p.id}
 								aria-label="{p.name} to win"
 								onclick={() => edit(() => (winner = p.id))}>{winner === p.id ? '★' : '☆'}</button>
-							<span class="who" class:gone={p.withdrawn}>{p.name}{#if p.withdrawn} <small>withdrew</small>{/if}</span>
+							<span class="who"><span class:gone={p.withdrawn}>{p.name}</span>{#if p.withdrawn}{' '}<small>withdrew</small>{/if}</span>
 							<button type="button" class="quiet" aria-label="Remove {p.name}" onclick={() => pick(p.id)}>✕</button>
 						</li>
 					{/each}
 				</ul>
 			{:else}
 				<p class="hint">Pick six players you think will make the weekend.</p>
+			{/if}
+			{#if six.some((p) => p.withdrawn)}
+				<p class="error" role="alert">A player you picked has withdrawn. Swap them out to save.</p>
 			{/if}
 			<label class="score">
 				Winning score

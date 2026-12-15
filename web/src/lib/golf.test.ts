@@ -3,6 +3,8 @@ import {
 	DELETE_GOLF_PICK,
 	fmtPar,
 	GOLF_MATCHUP_QUERY,
+	H2H_QUERY,
+	LANDING_QUERY,
 	parseScore,
 	place,
 	ready,
@@ -76,6 +78,10 @@ it('queries match the API tests (api/tests/test_golf_gql.py)', () => {
 	);
 	expect(SAVE_GOLF_PICK).toBe(
 		`mutation($t: ID!, $p: [ID!]!, $w: ID!, $s: Int!) { saveGolfPick(tournamentId: $t, playerIds: $p, winnerId: $w, winningScore: $s) { ${PICK} } }`
+	);
+	expect(LANDING_QUERY).toBe('query($l: League!) { currentWeek(league: $l) { league season seasonType week } friends { id handle } }');
+	expect(H2H_QUERY).toBe(
+		'query($f: ID!, $l: League!, $s: Int!) { headToHead(friendId: $f, league: $l, season: $s) { pointsFor pointsAgainst weeksWon weeksLost weeksTied } }'
 	);
 	expect(DELETE_GOLF_PICK).toBe('mutation($t: ID!) { deleteGolfPick(tournamentId: $t) }');
 	expect(GOLF_MATCHUP_QUERY).toBe(
