@@ -11,6 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.clock import Clock, SystemClock
 from app.config import Settings
 from app.db import get_session
+from app.golf_push import send_golf_reminders, send_golf_results
 from app.gql.schema import make_graphql_router
 from app.models import LeagueState
 from app.notify import Notifier, get_notifier
@@ -94,6 +95,13 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
         except Exception:
             await session.rollback()
             log.exception("result pushes failed")
+        for push in (send_golf_reminders, send_golf_results):  # same rule: a push failure is not a sync failure
+            try:
+                await push(session, notifier, request.app.state.clock)
+                await session.commit()
+            except Exception:
+                await session.rollback()
+                log.exception("%s failed", push.__name__)
         if None in counts.values():  # a failed league is retried on the next cron
             return JSONResponse(counts, 502)
         try:
