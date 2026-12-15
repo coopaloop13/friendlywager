@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, ForeignKey, Index, SmallInteger, String, func, text
+from sqlalchemy import Boolean, CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, SmallInteger, String, func, text
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.types import DateTime
@@ -146,9 +146,59 @@ class Pick(Base):
 
 class LeagueState(Base):
     __tablename__ = "league_state"
-    __table_args__ = (CheckConstraint("league IN ('nfl','cfb')", name="ck_league_state_league"),)
+    __table_args__ = (CheckConstraint("league IN ('nfl','cfb','pga')", name="ck_league_state_league"),)
     league: Mapped[str] = mapped_column(String, primary_key=True)
     season: Mapped[int] = mapped_column(SmallInteger)
     season_type: Mapped[int] = mapped_column(SmallInteger)
     week: Mapped[int] = mapped_column(SmallInteger)
     last_synced_at: Mapped[datetime | None] = mapped_column(TS)  # last successful fetch, any season type
+
+
+class Tournament(Base):
+    """One PGA Tour event; at most one per (season, ISO week)."""
+
+    __tablename__ = "tournaments"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), **UUID_PK)
+    external_id: Mapped[str] = mapped_column(String, unique=True)
+    season: Mapped[int] = mapped_column(SmallInteger)
+    week: Mapped[int] = mapped_column(SmallInteger)
+    name: Mapped[str] = mapped_column(String)
+    starts_at: Mapped[datetime] = mapped_column(TS)  # picks lock here
+    status: Mapped[str] = mapped_column(String)
+    winning_score: Mapped[int | None] = mapped_column(SmallInteger)  # to par; null until final
+    result_pushed_at: Mapped[datetime | None] = mapped_column(TS)
+    updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+class TournamentPlayer(Base):
+    """A player in a tournament's field. Never removed once loaded."""
+
+    __tablename__ = "tournament_players"
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), **UUID_PK)
+    tournament_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tournaments.id", ondelete="CASCADE"))
+    external_id: Mapped[str] = mapped_column(String)
+    name: Mapped[str] = mapped_column(String)
+    score: Mapped[int | None] = mapped_column(SmallInteger)  # to par
+    made_cut: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    position: Mapped[int | None] = mapped_column(SmallInteger)  # finishing place; null until final and for non-finishers
+    withdrawn: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))  # left the field before the start
+
+
+class GolfPick(Base):
+    __tablename__ = "golf_picks"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    tournament_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tournaments.id", ondelete="CASCADE"), primary_key=True)
+    winner_player_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True))  # one of the six: deferred FK in 0012
+    winning_score: Mapped[int] = mapped_column(SmallInteger)
+    updated_at: Mapped[datetime] = mapped_column(TS, server_default=func.now())
+
+
+class GolfPickPlayer(Base):
+    __tablename__ = "golf_pick_players"
+    __table_args__ = (
+        ForeignKeyConstraint(["user_id", "tournament_id"], ["golf_picks.user_id", "golf_picks.tournament_id"], ondelete="CASCADE"),
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    tournament_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    slot: Mapped[int] = mapped_column(SmallInteger, primary_key=True)  # 1 to 6
+    player_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("tournament_players.id", ondelete="CASCADE"))
