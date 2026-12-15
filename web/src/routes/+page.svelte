@@ -3,6 +3,7 @@
 	import { cached, gql, remember } from '#lib/gql.js';
 	import { GAME_FIELDS, leagueFrom, type GameView, type PickView, type WeekView } from '#lib/picks.js';
 	import GameCard from '#lib/GameCard.svelte';
+	import GolfPicks from '#lib/GolfPicks.svelte';
 	import LeagueToggle from '#lib/LeagueToggle.svelte';
 	import Landing from '#lib/Landing.svelte';
 	import Invite from '#lib/Invite.svelte';
@@ -21,6 +22,7 @@
 	$effect(() => {
 		if (!data.user) return;
 		const l = league;
+		if (l === 'PGA') return; // golf has its own screen and query (GolfPicks)
 		const key = `week:${data.user.id}:${l}`;
 		let stale = false;
 		// show the last copy at once (finished games never change), refresh quietly.
@@ -59,6 +61,9 @@
 		</aside>
 	{/if}
 	<LeagueToggle {league} />
+	{#if league === 'PGA'}
+		<GolfPicks userId={data.user.id} onfriends={(n) => (friendless = n === 0)} />
+	{:else}
 	{#if error}<p class="error" role="alert">{error}</p>{/if}
 	{#if loading}
 		<p>Loading…</p>
@@ -72,6 +77,7 @@
 		{:else}
 			<p>No games this week.</p>
 		{/each}
+	{/if}
 	{/if}
 {/if}
 

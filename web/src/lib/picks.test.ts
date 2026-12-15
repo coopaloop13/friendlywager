@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GAME_FIELDS, RECENT_QUERY, isLocked, lockedNow, outcome, saveAction, validatePick } from './picks';
+import { GAME_FIELDS, RECENT_QUERY, isLocked, leagueFrom, lockedNow, outcome, saveAction, validatePick } from './picks';
 
 const kickoff = '2026-10-25T17:00:00Z';
 
@@ -42,3 +42,10 @@ it('recent games query asks only for what the popup shows', () =>
 	));
 it('outcome is a win, a loss or a tie', () =>
 	expect([outcome(17, 10), outcome(10, 17), outcome(20, 20)]).toEqual(['W', 'L', 'T']));
+
+it('reads the league tab from the URL', () => {
+	const from = (q: string) => leagueFrom(new URLSearchParams(q));
+	expect([from('league=pga'), from('league=PGA'), from('league=cfb'), from('league=nfl'), from(''), from('league=x')]).toEqual([
+		'PGA', 'PGA', 'CFB', 'NFL', 'NFL', 'NFL'
+	]);
+});

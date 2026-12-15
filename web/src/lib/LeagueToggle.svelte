@@ -1,10 +1,11 @@
 <script lang="ts">
-	let { league }: { league: 'NFL' | 'CFB' } = $props();
+	let { league }: { league: 'NFL' | 'CFB' | 'PGA' } = $props();
 </script>
 
 <nav class="toggle" aria-label="League">
 	<a href="?league=nfl" aria-current={league === 'NFL' ? 'true' : undefined}>NFL</a>
 	<a href="?league=cfb" aria-current={league === 'CFB' ? 'true' : undefined}>CFB</a>
+	<a href="?league=pga" aria-current={league === 'PGA' ? 'true' : undefined}>PGA</a>
 </nav>
 
 <style>

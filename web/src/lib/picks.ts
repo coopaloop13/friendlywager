@@ -15,7 +15,7 @@ export function validatePick(home: string, away: string): string | null {
 	return null;
 }
 
-export type League = 'NFL' | 'CFB';
+export type League = 'NFL' | 'CFB' | 'PGA';
 export type PickView = { home: number; away: number };
 export type GameView = {
 	id: string;
@@ -40,8 +40,10 @@ export type WeekView = { league: League; season: number; seasonType: number; wee
 
 export const GAME_FIELDS = `id homeName homeAbbr awayName awayAbbr homeLogo awayLogo homeRank awayRank homeRecord awayRecord kickoffAt status homeScore awayScore spread locked`;
 
-export const leagueFrom = (search: { get(k: string): string | null }): League =>
-	search.get('league')?.toLowerCase() === 'cfb' ? 'CFB' : 'NFL';
+export const leagueFrom = (search: { get(k: string): string | null }): League => {
+	const l = search.get('league')?.toUpperCase();
+	return l === 'CFB' || l === 'PGA' ? l : 'NFL';
+};
 
 export const fmtKickoff = (iso: string) =>
 	new Date(iso).toLocaleString(undefined, {
