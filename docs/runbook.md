@@ -31,3 +31,22 @@ WHERE id = '<game id>';
 
 The next sync overwrites the row with whatever the feed says, so this only sticks once the feed is right or has
 stopped returning that week (it returns the current week, plus the previous week once at rollover).
+
+## Fix a golf result
+
+Golf points are computed on read from `tournaments` and `tournament_players`, so correcting those rows is all it takes. A tournament that is `final` is not fetched again, so a manual fix stays.
+
+```sql
+SELECT id, name, season, week, status, winning_score FROM tournaments ORDER BY starts_at DESC LIMIT 5;
+SELECT name, score, made_cut, position FROM tournament_players
+WHERE tournament_id = '<id>' ORDER BY position NULLS LAST, score LIMIT 20;
+
+-- the tournament: status and the winner's score to par
+UPDATE tournaments SET status = 'final', winning_score = -16, updated_at = now() WHERE id = '<id>';
+-- a player: made the weekend, and finishing place (1 = winner; ties share a place; null for anyone who didn't finish)
+UPDATE tournament_players SET made_cut = true, position = 2 WHERE tournament_id = '<id>' AND name = 'Ryan Gerard';
+```
+
+A tournament still `scheduled` or `in_progress` is overwritten by the next hourly sync, so fix those only after setting the status to `final`. The result push goes out once, when the cron first sees `final` with a winning score; to stop a push for a hand-finished tournament, also set `result_pushed_at = now()`.
+
+To load or reload a tournament the cron missed (it only goes back 10 days), there is no command yet: insert it by hand or widen `ABANDONED` in `api/app/sync/golf.py`.

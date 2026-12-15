@@ -4,7 +4,7 @@ Public name: **Pick'ems: Box Score Picks** (short: Pick'ems). The repo, Workers 
 
 ## What this is
 
-A small social app for friendly, no-money pick'em between friends on NFL and college football. Each week a user predicts final scores for the week's games. Friends compete 1-on-1 for bragging rights, and the app keeps every week's picks and results for history and a season leaderboard. The first release is a mobile-first web app (SvelteKit, installable as a PWA) used for testing with friends. The backend is a GraphQL API that native iOS/Android apps can use later without changes.
+A small social app for friendly, no-money pick'em between friends on NFL, college football and PGA Tour golf. Each week a user predicts final scores for the week's games, or picks players for the week's golf tournament. Friends compete 1-on-1 for bragging rights, and the app keeps every week's picks and results for history and a season leaderboard. The first release is a mobile-first web app (SvelteKit, installable as a PWA) used for testing with friends. The backend is a GraphQL API that native iOS/Android apps can use later without changes.
 
 ## Core rules
 
@@ -14,7 +14,12 @@ A small social app for friendly, no-money pick'em between friends on NFL and col
 - Scoring per game per pair, each player independently: 1 point for picking the actual winner; +1 for an exact score; +1 for lower closeness when both picked the winner (equal closeness → no bonus). Max 3. Closeness = `|pred_home − home| + |pred_away − away|`. Only `final` games score; a tied final scores nothing.
 - Week result per pair per league: more points wins; equal is a tie; a week where neither player picked any game in that league is not counted.
 - Head-to-head covers the whole season, including weeks before the friendship. The leaderboard is per opponent (your head-to-head record against each friend), never a global ranking.
-- Leagues are `nfl` and `cfb`, with separate weeks keyed by `(league, season, season_type, week)`.
+- Leagues are `nfl`, `cfb` and `pga`. Football weeks are keyed by `(league, season, season_type, week)`. Golf has its own tables (`tournaments`, `tournament_players`, `golf_picks`, `golf_pick_players`) and code (`api/app/golf*.py`, `api/app/sync/golf*.py`); football's tables and scoring know nothing about it.
+- Golf pick: one per user per tournament, saved whole: six players to make the weekend, one of the six to win, and the winning score to par (-60 to 40). Points, each player alone: +1 per picked player who makes the weekend; winner pick 1st/2nd/3rd = +5/+2/+1 (ties share the place: two tied behind the winner are both 2nd); +3 for the exact winning score. Max 14. Weekend points count once round 3 scores appear; the rest only when the tournament is `final`. In a no-cut event everyone who plays the weekend counts.
+- Golf lock: a pick can't be created, changed or deleted when `now >= tournament.starts_at` or the status isn't `scheduled`. `starts_at` is ESPN's event start (midnight Eastern going into Thursday), not the first tee time. A friend's golf pick, or whether one exists, is never returned before then, and never to a non-friend.
+- Golf versus a friend: more points wins the tournament, which counts as one week (season = calendar year, season_type 2, week = ISO week of the start) in the same head-to-head record and per-opponent leaderboard football uses. A tournament neither picked, or not yet started, isn't counted.
+- Golf slate: every individual stroke-play event on ESPN's PGA Tour scoreboard, one per week (unique `(season, week)`; with two events the first listed is kept, the other ignored). Team events are skipped. A player once loaded is never removed. The feed has no cut, tie or withdrawn flags: made the weekend = has a round 3 score; places are worked out from scores among players who finished; a player missing from the feed before the start is marked `withdrawn` (hidden from the list, refused in a save). A withdrawn player scores 0; no substitutions.
+- Golf sync and pushes: golf rides the hourly sync (a result can be an hour late); the cron also wakes 6 hours before a tournament starts to send "picks lock soon" to users with a device who haven't picked it and who have picked golf before or have a friend who picked this one (same 12-hour limit as football). One result push per tournament when it goes final (`tournaments.result_pushed_at`), same rules and mute as football's.
 - Slate: all NFL games; CFB games where either team's AP rank is ≤ 25 at load time. Once loaded, a game is never removed.
 - Handles: stored lowercase, `^[a-z0-9_]{3,20}$`, unique. Emails stored lowercase, unique.
 - Sign-in is by a 6-digit code emailed to the address (10 minutes, 5 attempts, one live code per email, stored hashed). A new email picks a handle with the same code. No passwords, no invite code.
@@ -37,8 +42,8 @@ A small social app for friendly, no-money pick'em between friends on NFL and col
 ## Anti-goals
 
 - The spread affecting scoring in any way. The spread is shown for information only.
-- A user seeing a friend's pick for a game before that game kicks off.
-- A pick being created or changed after kickoff.
+- A user seeing a friend's pick for a game before that game kicks off, or a friend's golf pick before the tournament starts.
+- A pick being created or changed after kickoff, or a golf pick after the tournament starts.
 - Losing historical picks or results (the one exception: a user deleting their own account).
 
 ## Principles
@@ -72,5 +77,5 @@ API: Cloudflare Worker `fw-api` (`deploy/api-worker`, serves `api.pickem.cc`; `a
 ## Pointers
 
 - Runbook (health check, fixing a score): `docs/runbook.md`
-- Spec: `docs/superpowers/specs/2026-10-19-friendly-wager-design.md`
+- Spec: `docs/superpowers/specs/2026-10-19-friendly-wager-design.md`; PGA picks: `docs/superpowers/specs/2026-12-15-pga-golf-design.md`
 - Plan: `docs/superpowers/plans/2026-10-19-friendly-wager.md`
