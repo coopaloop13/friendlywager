@@ -32,7 +32,6 @@ class PickView:
 
 @dataclass
 class TournamentView:
-    tournament: Tournament
     players: list[TournamentPlayer]  # the field by name; withdrawn players only if I picked them
     my_pick: PickView | None
 
@@ -134,14 +133,14 @@ async def current_tournament(session: AsyncSession) -> Tournament | None:
     return await tournament_at(session, s.season, s.week) if s else None
 
 
-async def view(session: AsyncSession, clock: Clock, user_id: uuid.UUID, t: Tournament) -> TournamentView:
+async def view(session: AsyncSession, user_id: uuid.UUID, t: Tournament) -> TournamentView:
     mine = await pick_of(session, user_id, t)
     picked = {p.id for p in mine.players} if mine else set()
     field = await session.scalars(
         select(TournamentPlayer).where(TournamentPlayer.tournament_id == t.id)
         .order_by(TournamentPlayer.name, TournamentPlayer.id)
     )
-    return TournamentView(t, [p for p in field if not p.withdrawn or p.id in picked], mine)
+    return TournamentView([p for p in field if not p.withdrawn or p.id in picked], mine)
 
 
 # --- against a friend: the same shapes football returns, one tournament counting as one week ---

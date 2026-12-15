@@ -5,9 +5,8 @@ from sqlalchemy import event
 
 from app import golf
 from app.errors import Forbidden
-from app.models import Friendship
 from app.results import WeekLine
-from golfkit import make_person, make_pick, make_tournament, results
+from golfkit import befriend, make_person, make_pick, make_tournament, results
 
 NOW = datetime(2027, 1, 20, 12, 0, tzinfo=UTC)
 PAST = NOW - timedelta(days=5)
@@ -17,11 +16,6 @@ PAST = NOW - timedelta(days=5)
 def now(clock):
     clock.dt = NOW
     return NOW
-
-
-async def befriend(session, a, b):
-    session.add(Friendship(requester_id=a, addressee_id=b, status="accepted", accepted_at=NOW))
-    await session.commit()
 
 
 async def pair(session):

@@ -235,13 +235,6 @@
 		color: var(--good);
 		font-weight: 600;
 	}
-	.sr {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-	}
 
 	/* Section 112: the card is a ticket. The kickoff time becomes the stub, torn off along a perforation. */
 	:global(:root[data-look='s112']) .card {

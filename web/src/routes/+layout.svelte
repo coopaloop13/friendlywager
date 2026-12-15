@@ -205,6 +205,14 @@
 		flex-direction: column;
 		gap: 0.75rem;
 	}
+	/* for screen readers only */
+	:global(.sr) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
 	:global(.error) {
 		color: var(--bad);
 		font-weight: 600;

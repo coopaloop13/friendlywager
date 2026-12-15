@@ -9,7 +9,7 @@ from app.clock import Clock
 from app.golf import picks_for
 from app.models import DeviceToken, Friendship, GolfPick, Tournament, TournamentPlayer, User
 from app.notify import Notifier
-from app.reminders import NAMED, QUIET, _forget
+from app.reminders import NAMED, QUIET, _forget, friends_of
 from app.sync.golf import REMIND_BEFORE
 
 log = logging.getLogger(__name__)
@@ -79,19 +79,8 @@ async def send_golf_results(session: AsyncSession, notifier: Notifier, clock: Cl
             tokens.setdefault(d.user_id, []).append(d.token)
         if not tokens:
             continue
-        friends: dict[uuid.UUID, set[uuid.UUID]] = {}
-        pairs = await session.execute(
-            select(Friendship.requester_id, Friendship.addressee_id).where(
-                Friendship.status == "accepted",
-                or_(Friendship.requester_id.in_(tokens), Friendship.addressee_id.in_(tokens)),
-            )
-        )
-        for a, b in pairs.all():
-            friends.setdefault(a, set()).add(b)
-            friends.setdefault(b, set()).add(a)
-        everyone = {f for u in tokens for f in friends.get(u, ())}
-        handles = dict((await session.execute(select(User.id, User.handle).where(User.id.in_(everyone)))).all())
-        picks = await picks_for(session, [t], [*tokens, *everyone])
+        friends, handles = await friends_of(session, tokens)
+        picks = await picks_for(session, [t], [*tokens, *handles])
         winner = await session.scalar(
             select(TournamentPlayer.name).where(TournamentPlayer.tournament_id == t.id, TournamentPlayer.position == 1)
         )

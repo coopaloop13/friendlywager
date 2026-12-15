@@ -4,10 +4,10 @@ import pytest
 from sqlalchemy import select, update
 
 from app.golf_push import send_golf_reminders, send_golf_results
-from app.models import DeviceToken, Friendship, Tournament, User
+from app.models import DeviceToken, Tournament, User
 from app.notify import get_notifier
 from app.sync.espn import get_scoreboard_client
-from golfkit import make_person, make_pick, make_tournament, results
+from golfkit import befriend, make_person, make_pick, make_tournament, results
 from test_reminders import FakeNotifier
 from test_sync import FakeClient, pl
 
@@ -26,11 +26,6 @@ async def with_device(session, handle):
     session.add(DeviceToken(token=f"tok-{handle}", user_id=uid, platform="ios"))
     await session.commit()
     return uid
-
-
-async def befriend(session, a, b):
-    session.add(Friendship(requester_id=a, addressee_id=b, status="accepted", accepted_at=NOW))
-    await session.commit()
 
 
 async def golfer(session, handle="josh"):

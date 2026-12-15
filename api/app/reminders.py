@@ -80,6 +80,23 @@ async def send_reminders(session: AsyncSession, notifier: Notifier, clock: Clock
     return sent
 
 
+async def friends_of(session: AsyncSession, users) -> tuple[dict[uuid.UUID, set[uuid.UUID]], dict[uuid.UUID, str]]:
+    """Each of these users' accepted friends, and those friends' handles. Two queries however many users."""
+    friends: dict[uuid.UUID, set[uuid.UUID]] = {}
+    pairs = await session.execute(
+        select(Friendship.requester_id, Friendship.addressee_id).where(
+            Friendship.status == "accepted",
+            or_(Friendship.requester_id.in_(users), Friendship.addressee_id.in_(users)),
+        )
+    )
+    for a, b in pairs.all():
+        friends.setdefault(a, set()).add(b)
+        friends.setdefault(b, set()).add(a)
+    everyone = {f for u in users for f in friends.get(u, ())}
+    handles = dict((await session.execute(select(User.id, User.handle).where(User.id.in_(everyone)))).all())
+    return friends, handles
+
+
 async def send_results(session: AsyncSession, notifier: Notifier, clock: Clock) -> int:
     """Push each newly final game to the players who picked it: their points against each friend.
 
@@ -106,18 +123,7 @@ async def send_results(session: AsyncSession, notifier: Notifier, clock: Clock) 
     listening = select(User.id).where(User.id.in_(players), User.result_pushes)  # not muted in Settings
     for d in await session.scalars(select(DeviceToken).where(DeviceToken.user_id.in_(listening))):
         tokens.setdefault(d.user_id, []).append(d.token)
-    friends: dict[uuid.UUID, set[uuid.UUID]] = {}
-    pairs = await session.execute(
-        select(Friendship.requester_id, Friendship.addressee_id).where(
-            Friendship.status == "accepted",
-            or_(Friendship.requester_id.in_(tokens), Friendship.addressee_id.in_(tokens)),
-        )
-    )
-    for a, b in pairs.all():
-        friends.setdefault(a, set()).add(b)
-        friends.setdefault(b, set()).add(a)
-    everyone = {f for u in tokens for f in friends.get(u, ())}
-    handles = dict((await session.execute(select(User.id, User.handle).where(User.id.in_(everyone)))).all())
+    friends, handles = await friends_of(session, tokens)
 
     sent, gone = 0, []
     for user, devices in tokens.items():

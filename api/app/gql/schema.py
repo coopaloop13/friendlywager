@@ -166,11 +166,16 @@ async def _week(ctx: Context, key: WeekKey) -> Week:
     )
 
 
-def _game_id(value: strawberry.ID) -> uuid.UUID:
+def _uuid(value: strawberry.ID, error: DomainError) -> uuid.UUID:
+    """A client-sent id; anything that is not a UUID is that caller's `error`."""
     try:
         return uuid.UUID(str(value))
     except ValueError:
-        raise NotFound("No such game") from None
+        raise error from None
+
+
+def _game_id(value: strawberry.ID) -> uuid.UUID:
+    return _uuid(value, NotFound("No such game"))
 
 
 @strawberry.type
@@ -294,16 +299,13 @@ def _to_tournament(t: TournamentModel, players, mine: golf.PickView | None, now:
 async def _tournament(ctx: "Context", t: TournamentModel | None) -> Tournament | None:
     if t is None:
         return None
-    v = await golf.view(ctx.session, ctx.clock, require_user(ctx), t)
+    v = await golf.view(ctx.session, require_user(ctx), t)
     winner = next((p.name for p in v.players if p.position == 1), None)
     return _to_tournament(t, v.players, v.my_pick, ctx.clock.now(), winner)
 
 
 def _golf_id(value: strawberry.ID) -> uuid.UUID:
-    try:
-        return uuid.UUID(str(value))
-    except ValueError:
-        raise Invalid("No such tournament or player") from None
+    return _uuid(value, Invalid("No such tournament or player"))
 
 
 def _by_league(league: League):
@@ -320,10 +322,7 @@ def _h2h_fields(h: results.HeadToHead) -> dict:
 
 
 def _friend_id(value: strawberry.ID) -> uuid.UUID:
-    try:
-        return uuid.UUID(str(value))
-    except ValueError:
-        raise Forbidden("Not friends") from None
+    return _uuid(value, Forbidden("Not friends"))
 
 
 @strawberry.type

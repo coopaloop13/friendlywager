@@ -1,8 +1,8 @@
 """Rows for golf tests, inserted directly (no lock checks). Everything is committed and detached, as mkgame does."""
 import uuid
-from datetime import datetime
+from datetime import UTC, datetime
 
-from app.models import GolfPick, GolfPickPlayer, Tournament, TournamentPlayer, User
+from app.models import Friendship, GolfPick, GolfPickPlayer, Tournament, TournamentPlayer, User
 
 
 async def make_tournament(
@@ -48,3 +48,8 @@ async def make_person(session, handle: str) -> uuid.UUID:
     await session.commit()
     session.expunge_all()
     return u.id
+
+
+async def befriend(session, a: uuid.UUID, b: uuid.UUID) -> None:
+    session.add(Friendship(requester_id=a, addressee_id=b, status="accepted", accepted_at=datetime.now(UTC)))
+    await session.commit()

@@ -1,14 +1,11 @@
 from datetime import UTC, datetime
 
 import pytest
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 
 from app.models import GolfPick, GolfPickPlayer, LeagueState, Tournament, TournamentPlayer, User
-
-
-def mkuser(handle: str) -> User:
-    return User(email=f"{handle}@x.com", handle=handle, password_hash="h")
+from golfkit import make_person
 
 
 def mktournament(ext: str = "1", week: int = 3) -> Tournament:
@@ -18,8 +15,8 @@ def mktournament(ext: str = "1", week: int = 3) -> Tournament:
 
 
 async def setup(session, field: int = 7):
-    u, t = mkuser("alice"), mktournament()
-    session.add_all([u, t])
+    u, t = await make_person(session, "alice"), mktournament()
+    session.add(t)
     await session.flush()
     players = [TournamentPlayer(tournament_id=t.id, external_id=str(i), name=f"P{i}") for i in range(field)]
     session.add_all(players)
@@ -28,11 +25,11 @@ async def setup(session, field: int = 7):
 
 
 def pick(u, t, winner, score=-14):
-    return GolfPick(user_id=u.id, tournament_id=t.id, winner_player_id=winner.id, winning_score=score)
+    return GolfPick(user_id=u, tournament_id=t.id, winner_player_id=winner.id, winning_score=score)
 
 
 def slot(u, t, n, p):
-    return GolfPickPlayer(user_id=u.id, tournament_id=t.id, slot=n, player_id=p.id)
+    return GolfPickPlayer(user_id=u, tournament_id=t.id, slot=n, player_id=p.id)
 
 
 async def test_one_tournament_per_week(session):
@@ -107,7 +104,7 @@ async def test_deleting_a_user_removes_their_golf_picks(session):
     await session.flush()
     session.add_all([slot(u, t, i + 1, ps[i]) for i in range(6)])
     await session.commit()
-    await session.delete(u)
+    await session.execute(delete(User).where(User.id == u))
     await session.commit()
     assert await session.scalar(select(func.count()).select_from(GolfPick)) == 0
     assert await session.scalar(select(func.count()).select_from(GolfPickPlayer)) == 0

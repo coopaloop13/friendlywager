@@ -74,9 +74,9 @@ def create_app(settings: Settings | None = None, clock: Clock | None = None) -> 
             return {"quiet_until": quiet.isoformat()}
         request.app.state.quiet_until = None
         counts: dict[str, int | None] = {}
+        clock = request.app.state.clock
         for lg in ("nfl", "cfb", "pga"):  # one transaction per league: a feed failure in one must not discard the other
             try:
-                clock = request.app.state.clock
                 counts[lg] = await (sync_pga(session, espn, clock) if lg == "pga" else sync_league(session, espn, lg, clock))
                 await session.commit()
             except Exception:

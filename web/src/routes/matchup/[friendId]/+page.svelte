@@ -12,6 +12,7 @@
 		type PickView,
 		type WeekView
 	} from '#lib/picks.js';
+	import { H2H_QUERY, LANDING_QUERY } from '#lib/golf.js';
 	import GolfMatchup from '#lib/GolfMatchup.svelte';
 	import LeagueToggle from '#lib/LeagueToggle.svelte';
 	import TeamMark from '#lib/TeamMark.svelte';
@@ -47,7 +48,7 @@
 		const [d, hh] = await Promise.all([
 			gql<{ matchup: M }>(MATCHUP, { f, l, s: w.season, t: w.seasonType, w: w.week }, fetch, { quiet }),
 			gql<{ headToHead: H }>(
-				'query($f: ID!, $l: League!, $s: Int!) { headToHead(friendId: $f, league: $l, season: $s) { pointsFor pointsAgainst weeksWon weeksLost weeksTied } }',
+				H2H_QUERY,
 				{ f, l, s: w.season },
 				fetch,
 				{ quiet }
@@ -61,7 +62,7 @@
 
 	async function landing(l: typeof league, f: string, quiet: boolean): Promise<Landing> {
 		const d = await gql<{ currentWeek: WeekView | null; friends: { id: string; handle: string }[] }>(
-			'query($l: League!) { currentWeek(league: $l) { league season seasonType week } friends { id handle } }',
+			LANDING_QUERY,
 			{ l },
 			fetch,
 			{ quiet }

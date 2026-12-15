@@ -39,18 +39,17 @@ async def test_save_then_read_back(session, clock, now):
     me, t, ps = await ready(session)
     six = [ps[5], ps[0], ps[3], ps[1], ps[2], ps[7]]
     saved = await save(session, clock, me, t, six, winner=ps[3])
-    v = await golf.view(session, clock, me, t)
+    v = await golf.view(session, me, t)
     for pick in (saved, v.my_pick):
         assert (ids(pick.players), pick.winner_id, pick.winning_score) == (ids(six), ps[3].id, -14)
     assert [p.name for p in v.players] == [f"Player {i:02}" for i in range(8)]  # whole field, by name
-    assert v.tournament.id == t.id
 
 
 async def test_saving_again_replaces_the_whole_pick(session, clock, now):
     me, t, ps = await ready(session)
     await save(session, clock, me, t, ps[:6])
     await save(session, clock, me, t, ps[2:8], winner=ps[7], score=-9)
-    v = await golf.view(session, clock, me, t)
+    v = await golf.view(session, me, t)
     assert (ids(v.my_pick.players), v.my_pick.winner_id, v.my_pick.winning_score) == (ids(ps[2:8]), ps[7].id, -9)
     assert await session.scalar(select(func.count()).select_from(GolfPickPlayer)) == 6
     assert await session.scalar(select(func.count()).select_from(GolfPick)) == 1
@@ -100,7 +99,7 @@ async def test_no_field_yet_is_refused(session, clock, now):
     me, t, _ = await ready(session, field=0)
     with pytest.raises(Invalid):
         await golf.save_pick(session, clock, me, t.id, [uuid.uuid4() for _ in range(6)], uuid.uuid4(), -14)
-    assert (await golf.view(session, clock, me, t)).players == []
+    assert (await golf.view(session, me, t)).players == []
 
 
 async def test_locked_at_the_start(session, clock, now):
@@ -129,7 +128,7 @@ async def test_delete_before_the_start(session, clock, now):
     await save(session, clock, me, t, ps[:6])
     await golf.delete_pick(session, clock, me, t.id)
     await session.commit()
-    assert (await golf.view(session, clock, me, t)).my_pick is None
+    assert (await golf.view(session, me, t)).my_pick is None
     assert await session.scalar(select(func.count()).select_from(GolfPickPlayer)) == 0
 
 
@@ -145,7 +144,7 @@ async def test_my_pick_is_mine_alone(session, clock, now):
     me, t, ps = await ready(session)
     other = await make_person(session, "maria")
     await save(session, clock, other, t, ps[:6])
-    assert (await golf.view(session, clock, me, t)).my_pick is None
+    assert (await golf.view(session, me, t)).my_pick is None
 
 
 async def test_view_hides_withdrawn_players_unless_i_picked_them(session, clock, now):
@@ -155,7 +154,7 @@ async def test_view_hides_withdrawn_players_unless_i_picked_them(session, clock,
         update(TournamentPlayer).where(TournamentPlayer.id.in_([ps[0].id, ps[7].id])).values(withdrawn=True)
     )
     await session.commit()
-    v = await golf.view(session, clock, me, t)
+    v = await golf.view(session, me, t)
     assert ps[0].id in ids(v.players) and ps[7].id not in ids(v.players)
     assert v.my_pick.players[0].withdrawn is True
 
@@ -165,7 +164,7 @@ async def test_view_scores_my_pick(session, clock, now):
     await make_pick(session, me, t, ps[:6], ps[1], -16)
     await results(session, t, winning_score=-16, cut=ps[:4], places={ps[0]: 1, ps[1]: 2})
     t = await session.get(Tournament, t.id)
-    p = (await golf.view(session, clock, me, t)).my_pick.points
+    p = (await golf.view(session, me, t)).my_pick.points
     assert (p.cut, p.place, p.score, p.total) == (4, 2, 3, 9)
 
 
