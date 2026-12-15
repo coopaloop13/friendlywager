@@ -15,7 +15,7 @@ from app.clock import Clock
 from app.errors import Forbidden, Invalid, Locked, NotFound
 from app.golf_scoring import PLACE, GolfPoints, golf_points
 from app.models import GolfPick, GolfPickPlayer, LeagueState, Tournament, TournamentPlayer
-from app.results import HeadToHead, LeaderboardRow, SeasonStats, WeekLine
+from app.results import HeadToHead, LeaderboardRow, Record, SeasonStats, Standing, WeekLine, friend_rows, group, rank
 from app.scoring import week_result
 
 SIX = 6
@@ -208,20 +208,26 @@ async def head_to_head(
     return _record(tournaments, picks, me, friend_id, clock.now())
 
 
+async def _records(session: AsyncSession, clock: Clock, users: list[uuid.UUID], season: int) -> Record:
+    """Any two of these users' season record. Two queries however many users."""
+    tournaments = await _season(session, season)
+    picks = await picks_for(session, tournaments, users)
+    now = clock.now()
+    return lambda a, b: _record(tournaments, picks, a, b, now)
+
+
 async def leaderboard(
     session: AsyncSession, clock: Clock, me: uuid.UUID, league: str, season: int
 ) -> list[LeaderboardRow]:
-    """My head-to-head record against each friend this season. Three queries however many friends."""
+    """My head-to-head record against each friend this season."""
     people = await friends.list_friends(session, me)
-    tournaments = await _season(session, season)
-    picks = await picks_for(session, tournaments, [me, *(u.id for u in people)])
-    now = clock.now()
-    rows = [
-        LeaderboardRow(**vars(_record(tournaments, picks, me, u.id, now)), user_id=u.id, handle=u.handle)
-        for u in people
-    ]
-    rows.sort(key=lambda r: (-r.weeks_won, r.points_against - r.points_for, r.handle))  # as football orders it
-    return rows
+    return friend_rows(me, people, await _records(session, clock, [me, *(u.id for u in people)], season))
+
+
+async def standings(session: AsyncSession, clock: Clock, me: uuid.UUID, league: str, season: int) -> list[Standing]:
+    """Me and my friends, ranked."""
+    people = await group(session, me)
+    return rank(people, await _records(session, clock, [u.id for u in people], season))
 
 
 async def season_stats(session: AsyncSession, me: uuid.UUID, league: str, season: int) -> SeasonStats:

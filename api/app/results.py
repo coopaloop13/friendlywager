@@ -1,5 +1,6 @@
 # ponytail: computed on read; cache per-week results if leaderboard queries get slow
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -10,7 +11,7 @@ from sqlalchemy.orm import aliased
 from app import friends
 from app.clock import Clock
 from app.errors import Forbidden
-from app.models import Game, Pick
+from app.models import Game, Pick, User
 from app.scoring import Score, closeness, game_points, picked_winner, week_result
 from app.sync.espn import WeekKey
 
@@ -53,6 +54,21 @@ class HeadToHead:
 class LeaderboardRow(HeadToHead):
     user_id: uuid.UUID
     handle: str
+
+
+@dataclass
+class Standing:
+    rank: int
+    user_id: uuid.UUID
+    handle: str
+    points_for: int
+    points_against: int
+    weeks_won: int
+    weeks_lost: int
+    weeks_tied: int
+
+
+Record = Callable[[uuid.UUID, uuid.UUID], HeadToHead]  # the first player's season against the second
 
 
 def _score(p: Pick | None) -> Score | None:
@@ -135,28 +151,61 @@ def _tally(rows, now: datetime) -> HeadToHead:
                       [WeekLine(st, wk, a, b) for (st, wk), (a, b) in sorted(weeks.items())])
 
 
+async def _records(session: AsyncSession, clock: Clock, users: list[uuid.UUID], league: str, season: int) -> Record:
+    """Any two of these users' season record. Two queries however many users."""
+    games = list(await session.scalars(
+        select(Game).where(Game.league == league, Game.season == season).order_by(Game.kickoff_at, Game.id)
+    ))
+    picks = {(p.user_id, p.game_id): p for p in await session.scalars(
+        select(Pick).join(Game, Pick.game_id == Game.id)
+        .where(Pick.user_id.in_(users), Game.league == league, Game.season == season)
+    )}
+    now = clock.now()
+    return lambda a, b: _tally([(g, picks.get((a, g.id)), picks.get((b, g.id))) for g in games], now)
+
+
+def _order(r: LeaderboardRow | Standing) -> tuple[int, int]:
+    return -r.weeks_won, r.points_against - r.points_for
+
+
+def friend_rows(me: uuid.UUID, people: list[User], record: Record) -> list[LeaderboardRow]:
+    rows = [LeaderboardRow(**vars(record(me, u.id)), user_id=u.id, handle=u.handle) for u in people]
+    return sorted(rows, key=lambda r: (*_order(r), r.handle))
+
+
+def rank(people: list[User], record: Record) -> list[Standing]:
+    """Each person's record summed against everyone else here; level people share a rank."""
+    # ponytail: every pair is tallied, so it grows with friends squared; cache if friend lists get long
+    rows = []
+    for u in people:
+        hs = [record(u.id, v.id) for v in people if v.id != u.id]
+        rows.append(Standing(0, u.id, u.handle, *(
+            sum(getattr(h, f) for h in hs)
+            for f in ("points_for", "points_against", "weeks_won", "weeks_lost", "weeks_tied")
+        )))
+    rows.sort(key=lambda r: (*_order(r), r.handle))
+    for i, r in enumerate(rows):
+        r.rank = rows[i - 1].rank if i and _order(rows[i - 1]) == _order(r) else i + 1
+    return rows
+
+
+async def group(session: AsyncSession, me: uuid.UUID) -> list[User]:
+    """Me and my friends."""
+    return [await session.get_one(User, me), *await friends.list_friends(session, me)]
+
+
 async def leaderboard(
     session: AsyncSession, clock: Clock, me: uuid.UUID, league: str, season: int
 ) -> list[LeaderboardRow]:
     """My head-to-head record against each friend this season."""
     people = await friends.list_friends(session, me)
-    # three queries however many friends: the season's games with my pick, then every friend's pick at once
-    pa = aliased(Pick)
-    games = (await session.execute(
-        select(Game, pa).outerjoin(pa, (pa.game_id == Game.id) & (pa.user_id == me))
-        .where(Game.league == league, Game.season == season).order_by(Game.kickoff_at, Game.id)
-    )).all()
-    theirs = {(p.user_id, p.game_id): p for p in await session.scalars(
-        select(Pick).join(Game, Pick.game_id == Game.id)
-        .where(Pick.user_id.in_([u.id for u in people]), Game.league == league, Game.season == season)
-    )}
-    now = clock.now()
-    rows = [
-        LeaderboardRow(**vars(_tally([(g, p, theirs.get((u.id, g.id))) for g, p in games], now)), user_id=u.id, handle=u.handle)
-        for u in people
-    ]
-    rows.sort(key=lambda r: (-r.weeks_won, r.points_against - r.points_for, r.handle))
-    return rows
+    return friend_rows(me, people, await _records(session, clock, [me, *(u.id for u in people)], league, season))
+
+
+async def standings(session: AsyncSession, clock: Clock, me: uuid.UUID, league: str, season: int) -> list[Standing]:
+    """Me and my friends, ranked."""
+    people = await group(session, me)
+    return rank(people, await _records(session, clock, [u.id for u in people], league, season))
 
 
 @dataclass(frozen=True)

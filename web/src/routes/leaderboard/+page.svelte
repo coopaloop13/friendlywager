@@ -11,26 +11,22 @@
 		outcome,
 		pct,
 		settled,
-		sortRows,
 		streak,
-		summary,
 		thisWeek,
 		weekLabel,
 		type Row,
-		type SortBy,
+		type Standing,
 		type Stats
 	} from '#lib/standings.js';
 
 	type Week = { seasonType: number; week: number };
 	const league = $derived(leagueFrom(page.url.searchParams));
 	let rows = $state<Row[] | null>(null); // null = no season data
+	let standings = $state<Standing[]>([]);
 	let stats = $state<Stats | null>(null);
 	let cur = $state<Week | null>(null);
-	let sortBy = $state<SortBy>('weeks');
 	let loading = $state(true);
 	let error = $state('');
-	const shown = $derived(rows ? sortRows(rows, sortBy) : []);
-	const s = $derived(summary(shown));
 	const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
 
 	$effect(() => {
@@ -38,8 +34,9 @@
 		const key = `board:${page.data.user?.id}:${l}`;
 		let stale = false;
 		// show the last copy at once (finished weeks never change), refresh quietly
-		const hit = cached<{ rows: Row[]; stats: Stats; cur: Week }>(key);
+		const hit = cached<{ rows: Row[]; standings?: Standing[]; stats: Stats; cur: Week }>(key);
 		rows = hit?.rows ?? null;
+		standings = hit?.standings ?? []; // copies saved before the table existed have none
 		stats = hit?.stats ?? null;
 		cur = hit?.cur ?? null;
 		loading = !hit;
@@ -48,7 +45,7 @@
 		gql<{ currentWeek: ({ season: number } & Week) | null }>(CURRENT_WEEK_QUERY, { l }, fetch, { quiet })
 			.then(async ({ currentWeek }) => {
 				if (stale || !currentWeek) return;
-				const d = await gql<{ leaderboard: Row[]; seasonStats: Stats }>(
+				const d = await gql<{ leaderboard: Row[]; standings: Standing[]; seasonStats: Stats }>(
 					BOARD_QUERY,
 					{ l, s: currentWeek.season },
 					fetch,
@@ -56,9 +53,10 @@
 				);
 				if (stale) return;
 				rows = d.leaderboard;
+				standings = d.standings;
 				stats = d.seasonStats;
 				cur = currentWeek;
-				remember(key, { rows: d.leaderboard, stats: d.seasonStats, cur: currentWeek });
+				remember(key, { rows: d.leaderboard, standings: d.standings, stats: d.seasonStats, cur: currentWeek });
 			})
 			.catch((e) => stale || (error = e.message))
 			.finally(() => stale || (loading = false));
@@ -74,11 +72,28 @@
 {:else if !rows || !cur}
 	<p>{league === 'PGA' ? 'No tournaments loaded yet.' : 'No games loaded yet.'}</p>
 {:else}
-	{#if rows.length}
-		<div class="board">
-			<div class="big">{s.won}-{s.lost}-{s.tied}</div>
-			<div>Points {s.pointsFor}–{s.pointsAgainst}</div>
-		</div>
+	{#if rows.length && standings.length}
+		<section class="card">
+			<h2>Standings</h2>
+			<p class="meta">Everyone's season against everyone else here.</p>
+			<table>
+				<thead>
+					<tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">W-L-T</th><th scope="col">Diff</th></tr>
+				</thead>
+				<tbody>
+					{#each standings as r (r.userId)}
+						{@const mine = r.userId === page.data.user?.id}
+						{@const d = diff(r)}
+						<tr class:mine>
+							<td>{r.rank}</td>
+							<th scope="row">{mine ? 'You' : `@${r.handle}`}</th>
+							<td>{r.weeksWon}-{r.weeksLost}-{r.weeksTied}</td>
+							<td class:pos={d > 0} class:neg={d < 0}>{signed(d)}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</section>
 	{/if}
 	{#if stats}
 		{@const p = pct(stats.winners, stats.picked)}
@@ -90,11 +105,7 @@
 	{#if !rows.length}
 		<p>Add friends to see your record against them. <a href="/friends">Find friends</a></p>
 	{:else}
-		<div class="sort" role="group" aria-label="Sort by">
-			<button aria-pressed={sortBy === 'weeks'} onclick={() => (sortBy = 'weeks')}>Weeks won</button>
-			<button aria-pressed={sortBy === 'points'} onclick={() => (sortBy = 'points')}>Point diff</button>
-		</div>
-		{#each shown as r (r.userId)}
+		{#each rows as r (r.userId)}
 			{@const d = diff(r)}
 			{@const done = settled(r.weeks, cur)}
 			{@const st = streak(done)}
@@ -124,20 +135,37 @@
 {/if}
 
 <style>
-	.board {
-		font-family: var(--display);
-		text-align: center;
-		background: var(--inv);
-		color: var(--on-inv);
-		border-radius: var(--radius);
-		padding: 0.75rem;
-		margin-bottom: 0.75rem;
+	table {
+		width: 100%;
+		border-collapse: collapse;
 	}
-	.board .big {
+	th,
+	td {
+		padding: 0.5rem;
+		text-align: right;
+		white-space: nowrap;
+	}
+	th:nth-child(2) {
+		width: 100%;
+		text-align: left;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+	thead th {
+		color: var(--muted);
+		font-size: 0.85rem;
+	}
+	tbody tr {
+		border-top: 1px solid var(--rule);
+	}
+	tbody td {
 		font-family: var(--num);
-		font-size: 2.2rem;
 		font-weight: 800;
-		line-height: 1.2;
+	}
+	.mine,
+	.mine td {
+		background: var(--accent);
+		color: var(--on-accent);
 	}
 	.card {
 		background: var(--surface);
@@ -212,23 +240,5 @@
 	.meta {
 		color: var(--muted);
 		font-size: 0.85rem;
-	}
-	.sort {
-		display: flex;
-		gap: 0.5rem;
-		margin-bottom: 0.75rem;
-	}
-	.sort button {
-		flex: 1;
-		min-height: 44px;
-		border-color: var(--rule);
-		background: var(--surface);
-		color: var(--muted);
-		box-shadow: none;
-	}
-	.sort button[aria-pressed='true'] {
-		border-color: var(--sel);
-		background: var(--sel);
-		color: var(--on-sel);
 	}
 </style>

@@ -245,6 +245,45 @@ async def test_leaderboard_is_per_opponent(client, session, now):
     assert rows[0]["weeks"] == [{"seasonType": 2, "week": 1, "pointsFor": 1, "pointsAgainst": 0}]
 
 
+def table(rows):
+    return [(r.rank, r.handle, r.weeks_won, r.weeks_lost, r.weeks_tied, r.points_for, r.points_against) for r in rows]
+
+
+async def test_standings_rank_me_and_my_friends_on_everyone_against_everyone(session, clock, now):
+    me, maria, bob, eve = [await mkuser(session, h) for h in ("josh", "maria", "bob", "eve")]
+    await befriend(session, me, maria)
+    await befriend(session, bob, me)  # maria and bob are not friends with each other
+    g = await mkgame(session, score=(20, 10))
+    await pick(session, me, g, 21, 10)     # closeness 1
+    await pick(session, maria, g, 30, 10)  # closeness 10
+    await pick(session, bob, g, 20, 10)    # exact
+    await pick(session, eve, g, 20, 10)    # not a friend: not in the table
+    # bob beats me 3-1 and maria 3-1; I beat maria 2-1
+    assert table(await results.standings(session, clock, me, "nfl", 2026)) == [
+        (1, "bob", 2, 0, 0, 6, 2), (2, "josh", 1, 1, 0, 3, 4), (3, "maria", 0, 2, 0, 2, 5)]
+
+
+async def test_standings_share_a_rank_when_level(session, clock, now):
+    me, amy, bob = [await mkuser(session, h) for h in ("josh", "amy", "bob")]
+    await befriend(session, me, amy)
+    await befriend(session, me, bob)
+    g = await mkgame(session, score=(20, 10))
+    await pick(session, me, g, 21, 10)
+    await pick(session, amy, g, 21, 10)
+    assert [(r.rank, r.handle) for r in await results.standings(session, clock, me, "nfl", 2026)] == [
+        (1, "amy"), (1, "josh"), (3, "bob")]
+
+
+async def test_standings_never_hint_at_a_pick_before_kickoff(session, clock, now):
+    me, amy, bob = [await mkuser(session, h) for h in ("josh", "amy", "bob")]
+    await befriend(session, me, amy)
+    await befriend(session, me, bob)
+    g = await mkgame(session, kickoff=NOW + timedelta(hours=1))
+    await pick(session, amy, g, 21, 10)
+    assert table(await results.standings(session, clock, me, "nfl", 2026)) == [
+        (1, h, 0, 0, 0, 0, 0) for h in ("amy", "bob", "josh")]
+
+
 async def test_leaderboard_excludes_non_friends(session, clock, now):
     me, friend, pending, stranger = [await mkuser(session, h) for h in ("josh", "maria", "pete", "eve")]
     await befriend(session, me, friend)
@@ -323,6 +362,7 @@ async def test_season_stats_graphql_and_empty(client, now):
 PAGE_CURRENT_WEEK = "query($l: League!) { currentWeek(league: $l) { season seasonType week } }"
 PAGE_BOARD = ("query($l: League!, $s: Int!) { leaderboard(league: $l, season: $s) { userId handle pointsFor pointsAgainst "
               "weeksWon weeksLost weeksTied weeks { seasonType week pointsFor pointsAgainst } } "
+              "standings(league: $l, season: $s) { rank userId handle pointsFor pointsAgainst weeksWon weeksLost weeksTied } "
               "seasonStats(league: $l, season: $s) { picked winners exact } }")
 
 
@@ -333,7 +373,11 @@ async def test_leaderboard_page_queries(client, session, now):
     _, r = await gql(client, PAGE_CURRENT_WEEK, {"l": "NFL"}, a)
     assert r["data"]["currentWeek"] == {"season": 2026, "seasonType": 2, "week": 1}
     _, r = await gql(client, PAGE_BOARD, {"l": "NFL", "s": 2026}, a)
-    assert r["data"] == {"leaderboard": [], "seasonStats": {"picked": 0, "winners": 0, "exact": 0}}
+    assert r["data"] == {
+        "leaderboard": [], "seasonStats": {"picked": 0, "winners": 0, "exact": 0},
+        "standings": [{"rank": 1, "userId": aid, "handle": "josh", "pointsFor": 0, "pointsAgainst": 0,
+                       "weeksWon": 0, "weeksLost": 0, "weeksTied": 0}],
+    }
 
 
 async def test_leaderboard_query_count_does_not_grow_with_friends(session, clock, now):
@@ -345,5 +389,8 @@ async def test_leaderboard_query_count_does_not_grow_with_friends(session, clock
     statements: list[str] = []
     event.listen(session.bind.sync_engine, "before_cursor_execute", lambda *a: statements.append(a[2]))
     await results.leaderboard(session, clock, me, "nfl", 2026)
-    # friends, games with my picks, friends' picks — never one round trip per friend
+    # friends, games, everyone's picks — never one round trip per friend
     assert len(statements) == 3, statements
+    statements.clear()
+    await results.standings(session, clock, me, "nfl", 2026)
+    assert len(statements) <= 4, statements  # and my own handle

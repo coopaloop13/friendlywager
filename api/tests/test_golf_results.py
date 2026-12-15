@@ -152,6 +152,17 @@ async def test_leaderboard_has_a_row_per_friend_in_football_order(session, clock
     assert rows[0].user_id == amy and rows[0].weeks == [WeekLine(2, 3, 4, 2)]
 
 
+async def test_standings_rank_me_and_my_friends(session, clock, now):
+    me, sam = await pair(session)
+    zed = await make_person(session, "zed")
+    await befriend(session, zed, me)
+    t, ps = await played(session, me, sam, mine=4, theirs=2)
+    await make_pick(session, zed, t, ps[:6], ps[0], -16)  # my six plus the exact score: 7
+    rows = await golf.standings(session, clock, me, "pga", 2027)
+    assert [(r.rank, r.handle, r.weeks_won, r.weeks_lost, r.points_for, r.points_against) for r in rows] == [
+        (1, "zed", 2, 0, 14, 6), (2, "josh", 1, 1, 8, 9), (3, "sam", 0, 2, 4, 11)]
+
+
 async def test_leaderboard_query_count_does_not_grow_with_friends(session, clock, now):
     me, sam = await pair(session)
     t, ps = await played(session, me, sam)

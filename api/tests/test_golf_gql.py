@@ -193,6 +193,7 @@ async def test_leaderboard_page_queries_work_for_pga(client, session, now):
         "weeksTied": 0, "weeks": [{"seasonType": 2, "week": 3, "pointsFor": 13, "pointsAgainst": 0}],
     }]
     assert r["data"]["seasonStats"] == {"picked": 1, "winners": 1, "exact": 1}
+    assert [(x["rank"], x["handle"], x["weeksWon"]) for x in r["data"]["standings"]] == [(1, "josh", 1), (2, "sam", 0)]
 
 
 async def test_matchup_landing_and_head_to_head_for_pga(client, session, now):

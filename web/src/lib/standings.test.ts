@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { diff, lead, outcome, pct, settled, sortRows, streak, summary, thisWeek, weekLabel, type Row, type WeekLine } from './standings';
+import { diff, lead, outcome, pct, settled, streak, thisWeek, weekLabel, type Row, type WeekLine } from './standings';
 
 const w = (seasonType: number, week: number, pointsFor: number, pointsAgainst: number): WeekLine =>
 	({ seasonType, week, pointsFor, pointsAgainst });
@@ -35,18 +35,8 @@ it('lead compares weeks, then point differential', () => {
 	expect(lead(row({}))).toBe('even');
 });
 
-it('summary sums every friend', () => {
-	const rows = [row({ weeksWon: 2, weeksTied: 1, pointsFor: 10, pointsAgainst: 4 }), row({ weeksLost: 1, pointsFor: 1, pointsAgainst: 3 })];
-	expect(summary(rows)).toEqual({ won: 2, lost: 1, tied: 1, pointsFor: 11, pointsAgainst: 7 });
-});
-
-it('sortRows keeps server order for weeks and sorts by differential for points', () => {
-	const a = row({ handle: 'a', weeksWon: 3, pointsFor: 5, pointsAgainst: 5 });
-	const b = row({ handle: 'b', weeksWon: 1, pointsFor: 9, pointsAgainst: 2 });
-	const c = row({ handle: 'c', weeksWon: 1, pointsFor: 9, pointsAgainst: 2 });
-	expect(sortRows([a, b, c], 'weeks').map((r) => r.handle)).toEqual(['a', 'b', 'c']);
-	expect(sortRows([c, a, b], 'points').map((r) => r.handle)).toEqual(['b', 'c', 'a']);
-	expect(diff(b)).toBe(7);
+it('diff is points for minus points against', () => {
+	expect(diff(row({ pointsFor: 9, pointsAgainst: 2 }))).toBe(7);
 });
 
 it('pct rounds and is blank with nothing decided', () => {

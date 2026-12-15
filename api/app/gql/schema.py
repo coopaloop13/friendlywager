@@ -219,6 +219,18 @@ class LeaderboardRow(HeadToHead):
 
 
 @strawberry.type
+class Standing:
+    rank: int
+    user_id: strawberry.ID
+    handle: str
+    points_for: int
+    points_against: int
+    weeks_won: int
+    weeks_lost: int
+    weeks_tied: int
+
+
+@strawberry.type
 class SeasonStats:
     picked: int
     winners: int
@@ -444,6 +456,12 @@ class Query:
         ctx = info.context
         rows = await _by_league(league).leaderboard(ctx.session, ctx.clock, require_user(ctx), league.value, season)
         return [LeaderboardRow(**{**_h2h_fields(r), "user_id": strawberry.ID(str(r.user_id))}) for r in rows]
+
+    @strawberry.field
+    async def standings(self, info: Info[Context, None], league: League, season: int) -> list[Standing]:
+        ctx = info.context
+        rows = await _by_league(league).standings(ctx.session, ctx.clock, require_user(ctx), league.value, season)
+        return [Standing(**{**vars(r), "user_id": strawberry.ID(str(r.user_id))}) for r in rows]
 
     @strawberry.field
     async def season_stats(self, info: Info[Context, None], league: League, season: int) -> SeasonStats:
