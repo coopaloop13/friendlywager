@@ -9,6 +9,7 @@ import {
 	place,
 	ready,
 	SAVE_GOLF_PICK,
+	theirPick,
 	search,
 	toggle,
 	TOURNAMENT_QUERY,
@@ -87,4 +88,15 @@ it('queries match the API tests (api/tests/test_golf_gql.py)', () => {
 	expect(GOLF_MATCHUP_QUERY).toBe(
 		`query($f: ID!, $s: Int!, $w: Int!) { golfMatchup(friendId: $f, season: $s, week: $w) { tournament { name season week startsAt status winningScore winnerName myPick { ${PICK} } } theirs { ${PICK} } } }`
 	);
+});
+
+it("only says a friend didn't pick when the answer came after the start", () => {
+	const start = '2027-01-21T05:00:00Z';
+	const at = (iso: string) => new Date(iso);
+	const pick = { players: [], winnerId: 'a', winningScore: -14, points: { cut: 0, place: 0, score: 0, total: 0 } };
+	expect(theirPick(null, start, at('2027-01-21T04:00:00Z'), at('2027-01-21T04:59:59Z'))).toBe('hidden');
+	// the page was opened before the start and the clock has now passed it: null meant "hidden", not "no pick"
+	expect(theirPick(null, start, at('2027-01-21T04:00:00Z'), at('2027-01-21T05:00:00Z'))).toBe('checking');
+	expect(theirPick(null, start, at('2027-01-21T05:00:01Z'), at('2027-01-21T05:00:02Z'))).toBe('none');
+	expect(theirPick(pick, start, at('2027-01-21T05:00:01Z'), at('2027-01-21T05:00:02Z'))).toBe('shown');
 });

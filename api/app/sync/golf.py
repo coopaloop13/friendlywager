@@ -1,4 +1,5 @@
 """Load the week's PGA Tour tournament and its field. Rides the hourly sync; golf needs no 5-minute polling."""
+import logging
 from datetime import datetime, timedelta
 
 from sqlalchemy import select, update
@@ -10,6 +11,7 @@ from app.models import LeagueState, Tournament, TournamentPlayer
 from app.sync.espn import ScoreboardClient
 from app.sync.golf_feed import TournamentData, current_date, parse_golf
 
+log = logging.getLogger(__name__)
 REMIND_BEFORE = timedelta(hours=6)  # the "picks lock soon" push goes out this long before the start
 ABANDONED = timedelta(days=10)  # an unfinished tournament older than this was dropped by the feed
 
@@ -54,9 +56,19 @@ async def sync_pga(session: AsyncSession, client: ScoreboardClient, clock: Clock
     n = 0
     current = None
     date = current_date(await client.fetch_golf(), now)
-    if date and (data := parse_golf(await client.fetch_golf(date))):
-        current = await _store(session, data, now)
-        n += len(data.players) if current else 0
+    if date:
+        payload = await client.fetch_golf(date)
+        data = parse_golf(payload)
+        if data:
+            # one tournament a week: once one is stored, keep reading that one even if the feed's order changes
+            kept = await session.scalar(
+                select(Tournament.external_id).where(Tournament.season == data.season, Tournament.week == data.week)
+            )
+            if kept and kept != data.external_id:
+                data = parse_golf(payload, external_id=kept)
+        if data:
+            current = await _store(session, data, now)
+            n += len(data.players) if current else 0
     # the feed rolls to the next event a day after the last round: finish off what it left behind
     behind = await session.scalars(
         select(Tournament).where(
@@ -65,9 +77,14 @@ async def sync_pga(session: AsyncSession, client: ScoreboardClient, clock: Clock
         )
     )
     for t in list(behind):
-        data = parse_golf(await client.fetch_golf(t.starts_at.strftime("%Y%m%d")), external_id=t.external_id)
-        if data and await _store(session, data, now):
-            n += len(data.players)
+        try:  # an old event that can't be read must not cost us the current one
+            data = parse_golf(await client.fetch_golf(t.starts_at.strftime("%Y%m%d")), external_id=t.external_id)
+            if data:
+                async with session.begin_nested():
+                    await _store(session, data, now)
+                n += len(data.players)
+        except Exception:
+            log.exception("could not refresh tournament %s", t.external_id)
     if current:
         state = insert(LeagueState).values(
             league="pga", season=current.season, season_type=2, week=current.week, last_synced_at=now

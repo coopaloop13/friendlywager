@@ -27,7 +27,8 @@ async def send_golf_reminders(session: AsyncSession, notifier: Notifier, clock: 
     now = clock.now()
     soon = list(await session.scalars(
         select(Tournament).where(
-            Tournament.status == "scheduled", Tournament.starts_at > now, Tournament.starts_at <= now + REMIND_BEFORE
+            Tournament.status == "scheduled", Tournament.starts_at > now, Tournament.starts_at <= now + REMIND_BEFORE,
+            exists().where(TournamentPlayer.tournament_id == Tournament.id),  # no field yet: nothing to pick
         ).order_by(Tournament.starts_at)
     ))
     sent, gone = 0, []

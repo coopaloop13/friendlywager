@@ -177,3 +177,12 @@ async def test_season_stats(session, clock, now):
     s = await golf.season_stats(session, me, "pga", 2027)
     assert (s.picked, s.winners, s.exact) == (2, 1, 1)
     assert vars(await golf.season_stats(session, sam, "pga", 2027)) == {"picked": 0, "winners": 0, "exact": 0}
+
+
+@pytest.mark.parametrize("status", ["canceled", "postponed"])
+async def test_a_called_off_tournament_is_not_in_the_record(session, clock, now, status):
+    me, sam = await pair(session)
+    t, ps = await make_tournament(session, starts_at=PAST, status=status)
+    await make_pick(session, me, t, ps[:6], ps[0], -14)
+    h = await golf.head_to_head(session, clock, me, sam, "pga", 2027)
+    assert (h.weeks, h.weeks_tied) == ([], 0)

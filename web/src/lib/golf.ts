@@ -81,3 +81,19 @@ export function search(players: GolfPlayer[], q: string): GolfPlayer[] {
 
 export const overPar = (n: number) =>
 	`You entered +${n}, that is ${n} over par. Winners are usually under par. Keep +${n}?`;
+
+/**
+ * What the matchup shows for the friend's pick. The server sends null both for "hidden until the start" and
+ * for "no pick", so an answer fetched before the start can't be read as "no pick" once the clock passes it.
+ */
+export function theirPick(
+	theirs: GolfPick | null,
+	startsAt: string,
+	fetchedAt: Date,
+	now: Date
+): 'hidden' | 'checking' | 'none' | 'shown' {
+	const start = new Date(startsAt).getTime();
+	if (now.getTime() < start) return 'hidden';
+	if (theirs) return 'shown';
+	return fetchedAt.getTime() < start ? 'checking' : 'none';
+}

@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { gql } from '#lib/gql.js';
 	import { isLocked } from '#lib/picks.js';
-	import { fmtPar, GOLF_MATCHUP_QUERY, H2H_QUERY, LANDING_QUERY, place, type GolfMatchup, type GolfPick } from '#lib/golf.js';
+	import { fmtPar, GOLF_MATCHUP_QUERY, H2H_QUERY, LANDING_QUERY, place, theirPick, type GolfMatchup, type GolfPick } from '#lib/golf.js';
 
 	let { friendId, onfriend }: { friendId: string; onfriend?: (handle: string) => void } = $props();
 
@@ -21,6 +21,7 @@
 	});
 
 	let token = 0; // only the latest request may apply its result
+	let fetchedAt = $state(new Date()); // when the matchup on screen was answered
 
 	// ponytail: no kept copy between visits (football keeps one); add `fresh` here if this page feels slow
 	async function load(w: Wk | null, f: string) {
@@ -44,6 +45,7 @@
 			if (mine !== token) return;
 			m = a.golfMatchup;
 			h = b.headToHead;
+			fetchedAt = new Date();
 		} catch (e) {
 			if (mine !== token) return;
 			// no longer friends: nothing of theirs stays on screen
@@ -55,8 +57,11 @@
 	}
 
 	$effect(() => {
-		wk = h = null;
-		load(null, friendId);
+		const f = friendId;
+		untrack(() => {
+			wk = h = null;
+			load(null, f);
+		});
 	});
 
 	const step = (d: number) => wk && wk.week + d >= 1 && wk.week + d <= 53 && load({ ...wk, week: wk.week + d }, friendId);
@@ -65,6 +70,11 @@
 	const started = $derived(!!t && isLocked(t.startsAt, now));
 	const mine = $derived(t?.myPick ?? null);
 	const theirs = $derived(m?.theirs ?? null);
+	const them = $derived(t ? theirPick(theirs, t.startsAt, fetchedAt, now) : 'hidden');
+	// the start passed while the page was open: ask again, now that their pick may be shown
+	$effect(() => {
+		if (them === 'checking') untrack(() => load(wk, friendId));
+	});
 	const winnerOf = (p: GolfPick) => p.players.find((x) => x.id === p.winnerId);
 </script>
 
@@ -75,11 +85,13 @@
 	{:else}–{/if}
 {/snippet}
 
-{#snippet six(title: string, p: GolfPick | null, hidden: boolean)}
+{#snippet six(title: string, p: GolfPick | null, state: 'hidden' | 'checking' | 'none' | 'shown')}
 	<article class="card">
 		<h2>{title}</h2>
-		{#if hidden}
+		{#if state === 'hidden'}
 			<p><em>hidden until the start</em></p>
+		{:else if state === 'checking'}
+			<p><em>checking…</em></p>
 		{:else if !p}
 			<p>no pick</p>
 		{:else}
@@ -142,8 +154,8 @@
 				</tbody>
 			</table>
 		{/if}
-		{@render six('Me', mine, false)}
-		{@render six('Them', theirs, !started)}
+		{@render six('Me', mine, mine ? 'shown' : 'none')}
+		{@render six('Them', theirs, them)}
 	{/if}
 {/if}
 

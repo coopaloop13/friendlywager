@@ -19,6 +19,7 @@ from app.results import HeadToHead, LeaderboardRow, SeasonStats, WeekLine
 from app.scoring import week_result
 
 SIX = 6
+CALLED_OFF = ("canceled", "postponed")  # never played: no week in anyone's record
 SCORE_RANGE = (-60, 40)  # same as ck_golf_picks_score
 
 
@@ -188,7 +189,7 @@ def _record(tournaments: list[Tournament], picks: dict, me: uuid.UUID, them: uui
     weeks = []
     for t in tournaments:
         mine, theirs = picks.get((me, t.id)), picks.get((them, t.id))
-        if now < t.starts_at or not (mine or theirs):
+        if now < t.starts_at or not (mine or theirs) or t.status in CALLED_OFF:
             continue
         weeks.append(WeekLine(2, t.week, mine.points.total if mine else 0, theirs.points.total if theirs else 0))
     outcomes = [week_result(w.points_for, w.points_against) for w in weeks]

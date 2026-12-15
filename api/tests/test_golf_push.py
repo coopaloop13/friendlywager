@@ -230,3 +230,9 @@ async def test_cron_sends_golf_pushes_and_survives_a_failure(client, session, cl
     clock.dt = NOW + timedelta(hours=2)
     r = await client.post("/internal/sync", headers=secret)
     assert r.status_code == 200 and r.json() == {"nfl": 0, "cfb": 0, "pga": 0}
+
+
+async def test_no_reminder_while_the_field_is_not_out(session, clock, now):
+    await golfer(session)
+    await make_tournament(session, starts_at=SOON, field=0)  # nothing to pick from yet
+    assert (await remind(session, clock))[0] == 0

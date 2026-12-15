@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { fresh, gql, GqlError, remember } from '#lib/gql.js';
 	import { fmtKickoff, isLocked } from '#lib/picks.js';
 	import {
@@ -61,7 +61,10 @@
 		touched = false;
 		loading = true;
 		error = '';
-		fresh(
+		// untrack: with a kept copy, `fresh` shows it at once, inside this effect. Whatever that reads must not
+		// become a dependency, or the effect re-runs on its own writes and fetches without end.
+		untrack(() =>
+			fresh(
 			k,
 			(quiet) =>
 				gql<{ currentTournament: Tournament | null; friends: { id: string }[] }>(TOURNAMENT_QUERY, undefined, fetch, { quiet }),
@@ -73,6 +76,7 @@
 				onfriends?.(friends.length);
 				loading = false;
 			}
+			)
 		)
 			.catch((e) => stale || (error = e.message))
 			.finally(() => stale || (loading = false));

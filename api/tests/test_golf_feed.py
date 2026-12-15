@@ -146,3 +146,22 @@ def test_current_date():
     assert current_date(p, datetime(2026, 1, 19, 9, tzinfo=UTC)) == "20260122"  # the next event
     assert current_date({"leagues": [{"calendar": []}]}, datetime(2026, 1, 13, tzinfo=UTC)) is None
     assert current_date(copy.deepcopy(p), datetime(2027, 6, 1, tzinfo=UTC)) is None  # season over
+
+
+def test_real_playoff_places_everyone_and_keeps_the_regulation_score():
+    # RBC Heritage 2025: Thomas and Novak tied at -17; ESPN adds a period-5 linescore for the playoff
+    # and counts Thomas's playoff birdie in his score (-18).
+    t = parse_golf(load("espn_pga_playoff.json"))
+    by = named(t)
+    assert t.winning_score == -17
+    assert (by["Justin Thomas"].position, by["Andrew Novak"].position) == (1, 2)
+    assert [by[n].position for n in ("Daniel Berger", "Mackenzie Hughes", "Brian Harman", "Maverick McNealy")] == [3] * 4
+    assert sum(p.position is not None for p in t.players) == 72  # no cut: everyone finished
+
+
+def test_a_stored_event_that_turns_out_to_be_a_team_event_is_none():
+    p = final()
+    for c in players(p):
+        c["type"] = "team"
+        del c["athlete"]
+    assert parse_golf(p, external_id="401811928") is None

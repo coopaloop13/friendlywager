@@ -95,8 +95,10 @@ async def test_second_event_of_a_week_never_replaces_the_first(session, clock):
     when = datetime(2026, 7, 14, tzinfo=UTC)
     await sync(session, clock, two, when=when)
     two["events"].reverse()  # the feed lists Corales first this time
-    assert await sync(session, clock, two, when=when) == 0
+    players(two, 1).pop()  # ...and The Open's field changed: it must still be read
+    assert await sync(session, clock, two, when=when) == 155
     assert (await the_tournament(session)).name == "The Open"
+    assert (await session.get(LeagueState, "pga")).last_synced_at == when
 
 
 async def test_start_time_is_one_way_once_passed(session, clock):
@@ -191,3 +193,22 @@ async def test_a_tournament_in_progress_does_not_keep_the_cron_busy(session, clo
     when = START + timedelta(days=2)
     await sync(session, clock, after_round_two(), when=when)
     assert await quiet_until(session, when) == when + IDLE
+
+
+async def test_a_stored_event_that_breaks_does_not_stop_the_current_one(session, clock):
+    # a team event was stored before its field was posted; once it starts, refreshing it fails every run
+    session.add(Tournament(external_id="team", season=2026, week=2, name="Team event", status="scheduled",
+                           starts_at=START - timedelta(days=7)))
+    await session.commit()
+
+    class Flaky(FakeGolf):
+        async def fetch_golf(self, dates=None):
+            if dates == "20260108":
+                raise RuntimeError("unreadable event")
+            return await super().fetch_golf(dates)
+
+    clock.dt = BEFORE
+    assert await sync_pga(session, Flaky(pre()), clock) == 120
+    await session.commit()
+    assert len(await field(session)) == 120
+    assert (await session.get(LeagueState, "pga")).week == 3
