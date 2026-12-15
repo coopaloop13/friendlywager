@@ -14,14 +14,15 @@ from strawberry.extensions import DisableIntrospection, MaskErrors, MaxAliasesLi
 from strawberry.fastapi import BaseContext, GraphQLRouter
 from strawberry.types import Info
 
-from app import auth, friends, picks, recent, reminders, results
+from app import auth, friends, golf, picks, recent, reminders, results
 from app.clock import Clock
 from app.config import Settings
 from app.db import get_session
 from app.email import EmailSender, get_email_sender
-from app.errors import DomainError, Forbidden, NotFound, Unauthenticated
+from app.errors import DomainError, Forbidden, Invalid, NotFound, Unauthenticated
 from app.models import Game as GameModel
 from app.models import Pick as PickModel
+from app.models import Tournament as TournamentModel
 from app.models import User as UserModel
 from app.sync.espn import WeekKey
 
@@ -92,6 +93,7 @@ class User:
 class League(enum.Enum):
     NFL = "nfl"
     CFB = "cfb"
+    PGA = "pga"
 
 
 @strawberry.type
@@ -216,6 +218,97 @@ class SeasonStats:
     picked: int
     winners: int
     exact: int
+
+
+@strawberry.type
+class GolfPlayer:
+    id: strawberry.ID
+    name: str
+    score: int | None  # to par
+    position: int | None
+    made_cut: bool
+    withdrawn: bool
+
+
+@strawberry.type
+class GolfPoints:
+    cut: int
+    place: int
+    score: int
+    total: int
+
+
+@strawberry.type
+class GolfPick:
+    players: list[GolfPlayer]  # the six, in the order picked
+    winner_id: strawberry.ID
+    winning_score: int
+    points: GolfPoints
+
+
+@strawberry.type
+class Tournament:
+    id: strawberry.ID
+    name: str
+    season: int
+    week: int
+    starts_at: datetime
+    status: str
+    locked: bool
+    winning_score: int | None
+    winner_name: str | None
+    players: list[GolfPlayer]
+    my_pick: GolfPick | None
+
+
+@strawberry.type
+class GolfMatchup:
+    tournament: Tournament  # my_pick is mine; players is empty (the page shows only the picked)
+    theirs: GolfPick | None
+
+
+def _to_golf_player(p) -> GolfPlayer:
+    return GolfPlayer(id=strawberry.ID(str(p.id)), name=p.name, score=p.score, position=p.position,
+                      made_cut=p.made_cut, withdrawn=p.withdrawn)
+
+
+def _to_golf_pick(v: golf.PickView | None) -> GolfPick | None:
+    if v is None:
+        return None
+    p = v.points
+    return GolfPick(
+        players=[_to_golf_player(x) for x in v.players], winner_id=strawberry.ID(str(v.winner_id)),
+        winning_score=v.winning_score, points=GolfPoints(cut=p.cut, place=p.place, score=p.score, total=p.total),
+    )
+
+
+def _to_tournament(t: TournamentModel, players, mine: golf.PickView | None, now: datetime,
+                   winner_name: str | None) -> Tournament:
+    return Tournament(
+        id=strawberry.ID(str(t.id)), name=t.name, season=t.season, week=t.week, starts_at=t.starts_at,
+        status=t.status, locked=golf.is_locked(t, now), winning_score=t.winning_score, winner_name=winner_name,
+        players=[_to_golf_player(p) for p in players], my_pick=_to_golf_pick(mine),
+    )
+
+
+async def _tournament(ctx: "Context", t: TournamentModel | None) -> Tournament | None:
+    if t is None:
+        return None
+    v = await golf.view(ctx.session, ctx.clock, require_user(ctx), t)
+    winner = next((p.name for p in v.players if p.position == 1), None)
+    return _to_tournament(t, v.players, v.my_pick, ctx.clock.now(), winner)
+
+
+def _golf_id(value: strawberry.ID) -> uuid.UUID:
+    try:
+        return uuid.UUID(str(value))
+    except ValueError:
+        raise Invalid("No such tournament or player") from None
+
+
+def _by_league(league: League):
+    """Golf answers the season questions in football's shapes: pick the module that knows the league."""
+    return golf if league is League.PGA else results
 
 
 def _score_view(s) -> PickView | None:
@@ -343,19 +436,46 @@ class Query:
         self, info: Info[Context, None], friend_id: strawberry.ID, league: League, season: int
     ) -> HeadToHead:
         ctx = info.context
-        h = await results.head_to_head(ctx.session, ctx.clock, require_user(ctx), _friend_id(friend_id), league.value, season)
+        me = require_user(ctx)
+        h = await _by_league(league).head_to_head(ctx.session, ctx.clock, me, _friend_id(friend_id), league.value, season)
         return HeadToHead(**_h2h_fields(h))
 
     @strawberry.field
     async def leaderboard(self, info: Info[Context, None], league: League, season: int) -> list[LeaderboardRow]:
         ctx = info.context
-        rows = await results.leaderboard(ctx.session, ctx.clock, require_user(ctx), league.value, season)
+        rows = await _by_league(league).leaderboard(ctx.session, ctx.clock, require_user(ctx), league.value, season)
         return [LeaderboardRow(**{**_h2h_fields(r), "user_id": strawberry.ID(str(r.user_id))}) for r in rows]
 
     @strawberry.field
     async def season_stats(self, info: Info[Context, None], league: League, season: int) -> SeasonStats:
         ctx = info.context
-        return SeasonStats(**vars(await results.season_stats(ctx.session, require_user(ctx), league.value, season)))
+        stats = await _by_league(league).season_stats(ctx.session, require_user(ctx), league.value, season)
+        return SeasonStats(**vars(stats))
+
+    @strawberry.field
+    async def current_tournament(self, info: Info[Context, None]) -> Tournament | None:
+        ctx = info.context
+        require_user(ctx)
+        return await _tournament(ctx, await golf.current_tournament(ctx.session))
+
+    @strawberry.field
+    async def tournament(self, info: Info[Context, None], season: int, week: int) -> Tournament | None:
+        ctx = info.context
+        require_user(ctx)
+        return await _tournament(ctx, await golf.tournament_at(ctx.session, season, week))
+
+    @strawberry.field
+    async def golf_matchup(
+        self, info: Info[Context, None], friend_id: strawberry.ID, season: int, week: int
+    ) -> GolfMatchup | None:
+        ctx = info.context
+        m = await golf.matchup(ctx.session, ctx.clock, require_user(ctx), _friend_id(friend_id), season, week)
+        if m is None:
+            return None
+        return GolfMatchup(
+            tournament=_to_tournament(m.tournament, [], m.mine, ctx.clock.now(), m.winner_name),
+            theirs=_to_golf_pick(m.theirs),
+        )
 
 
 @strawberry.type
@@ -473,6 +593,28 @@ class Mutation:
         ctx = info.context
         me = require_user(ctx)
         await picks.delete_pick(ctx.session, ctx.clock, me, _game_id(game_id))
+        await ctx.session.commit()
+        return True
+
+    @strawberry.mutation
+    async def save_golf_pick(
+        self, info: Info[Context, None], tournament_id: strawberry.ID, player_ids: list[strawberry.ID],
+        winner_id: strawberry.ID, winning_score: int,
+    ) -> GolfPick:
+        ctx = info.context
+        me = require_user(ctx)
+        v = await golf.save_pick(
+            ctx.session, ctx.clock, me, _golf_id(tournament_id), [_golf_id(p) for p in player_ids],
+            _golf_id(winner_id), winning_score,
+        )
+        await ctx.session.commit()
+        return _to_golf_pick(v)
+
+    @strawberry.mutation
+    async def delete_golf_pick(self, info: Info[Context, None], tournament_id: strawberry.ID) -> bool:
+        ctx = info.context
+        me = require_user(ctx)
+        await golf.delete_pick(ctx.session, ctx.clock, me, _golf_id(tournament_id))
         await ctx.session.commit()
         return True
 
