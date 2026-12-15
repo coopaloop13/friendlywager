@@ -10,10 +10,13 @@ from sqlalchemy import and_, delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app import friends
 from app.clock import Clock
-from app.errors import Invalid, Locked, NotFound
-from app.golf_scoring import GolfPoints, golf_points
+from app.errors import Forbidden, Invalid, Locked, NotFound
+from app.golf_scoring import PLACE, GolfPoints, golf_points
 from app.models import GolfPick, GolfPickPlayer, LeagueState, Tournament, TournamentPlayer
+from app.results import HeadToHead, LeaderboardRow, SeasonStats, WeekLine
+from app.scoring import week_result
 
 SIX = 6
 SCORE_RANGE = (-60, 40)  # same as ck_golf_picks_score
@@ -139,3 +142,94 @@ async def view(session: AsyncSession, clock: Clock, user_id: uuid.UUID, t: Tourn
         .order_by(TournamentPlayer.name, TournamentPlayer.id)
     )
     return TournamentView(t, [p for p in field if not p.withdrawn or p.id in picked], mine)
+
+
+# --- against a friend: the same shapes football returns, one tournament counting as one week ---
+
+
+@dataclass
+class GolfMatchup:
+    tournament: Tournament
+    winner_name: str | None  # once final
+    mine: PickView | None
+    theirs: PickView | None  # None before the start, whatever is stored
+
+
+async def _require_friend(session: AsyncSession, me: uuid.UUID, friend_id: uuid.UUID) -> None:
+    if not await friends.are_friends(session, me, friend_id):
+        raise Forbidden("Not friends")
+
+
+async def matchup(
+    session: AsyncSession, clock: Clock, me: uuid.UUID, friend_id: uuid.UUID, season: int, week: int
+) -> GolfMatchup | None:
+    """Both picks for one tournament; None when no tournament was played that week."""
+    await _require_friend(session, me, friend_id)
+    t = await tournament_at(session, season, week)
+    if t is None:
+        return None
+    picks = await picks_for(session, [t], [me, friend_id])
+    visible = clock.now() >= t.starts_at  # a friend's pick, or its existence, never shows before the start
+    winner = None
+    if t.status == "final":
+        winner = await session.scalar(
+            select(TournamentPlayer.name).where(TournamentPlayer.tournament_id == t.id, TournamentPlayer.position == 1)
+        )
+    return GolfMatchup(t, winner, picks.get((me, t.id)), picks.get((friend_id, t.id)) if visible else None)
+
+
+async def _season(session: AsyncSession, season: int) -> list[Tournament]:
+    return list(await session.scalars(
+        select(Tournament).where(Tournament.season == season).order_by(Tournament.starts_at, Tournament.id)
+    ))
+
+
+def _record(tournaments: list[Tournament], picks: dict, me: uuid.UUID, them: uuid.UUID, now: datetime) -> HeadToHead:
+    """Season record: a tournament counts once it has started and at least one of the two picked it."""
+    weeks = []
+    for t in tournaments:
+        mine, theirs = picks.get((me, t.id)), picks.get((them, t.id))
+        if now < t.starts_at or not (mine or theirs):
+            continue
+        weeks.append(WeekLine(2, t.week, mine.points.total if mine else 0, theirs.points.total if theirs else 0))
+    outcomes = [week_result(w.points_for, w.points_against) for w in weeks]
+    return HeadToHead(
+        sum(w.points_for for w in weeks), sum(w.points_against for w in weeks),
+        outcomes.count("a"), outcomes.count("b"), outcomes.count("tie"), weeks,
+    )
+
+
+async def head_to_head(
+    session: AsyncSession, clock: Clock, me: uuid.UUID, friend_id: uuid.UUID, league: str, season: int
+) -> HeadToHead:
+    await _require_friend(session, me, friend_id)
+    tournaments = await _season(session, season)
+    picks = await picks_for(session, tournaments, [me, friend_id])
+    return _record(tournaments, picks, me, friend_id, clock.now())
+
+
+async def leaderboard(
+    session: AsyncSession, clock: Clock, me: uuid.UUID, league: str, season: int
+) -> list[LeaderboardRow]:
+    """My head-to-head record against each friend this season. Three queries however many friends."""
+    people = await friends.list_friends(session, me)
+    tournaments = await _season(session, season)
+    picks = await picks_for(session, tournaments, [me, *(u.id for u in people)])
+    now = clock.now()
+    rows = [
+        LeaderboardRow(**vars(_record(tournaments, picks, me, u.id, now)), user_id=u.id, handle=u.handle)
+        for u in people
+    ]
+    rows.sort(key=lambda r: (-r.weeks_won, r.points_against - r.points_for, r.handle))  # as football orders it
+    return rows
+
+
+async def season_stats(session: AsyncSession, me: uuid.UUID, league: str, season: int) -> SeasonStats:
+    """Over final tournaments I picked: how many, winners called, exact winning scores."""
+    finals = [t for t in await _season(session, season) if t.status == "final"]
+    picks = (await picks_for(session, finals, [me])).values()
+    return SeasonStats(
+        picked=len(picks),
+        winners=sum(p.points.place == PLACE[1] for p in picks),
+        exact=sum(p.points.score > 0 for p in picks),
+    )
