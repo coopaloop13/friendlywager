@@ -86,6 +86,22 @@ async def test_pro_bowl_excluded(session, clock):
     assert n == 1 and (await session.scalar(select(Game.external_id))) == "9"
 
 
+def undecided(id, **kw):
+    """A playoff game whose opponent isn't known yet: ESPN sends a TBD team with a negative id."""
+    e = ev(id, **kw)
+    home, away = e["competitions"][0]["competitors"]
+    home["team"]["id"] = "61"
+    away["team"] = {"id": "-2", "displayName": "TBD", "abbreviation": "TBD"}
+    return e
+
+
+async def test_game_without_an_opponent_waits_until_it_is_known(session, clock):
+    await sync_league(session, FakeClient(pl(1, undecided("1", home_rank=1), type=3)), "cfb", clock)
+    assert await count(session) == 0
+    await sync_league(session, FakeClient(pl(1, ev("1", home_rank=1), type=3)), "cfb", clock)
+    assert (await session.scalar(select(Game))).away_name == "A1"
+
+
 async def test_kickoff_lock_is_one_way(session, clock):
     clock.dt = datetime.fromisoformat("2026-10-21T00:00Z")  # after the 2026-10-20T00:15Z kickoff
     await sync_league(session, FakeClient(pl(6, ev("1"))), "nfl", clock)
